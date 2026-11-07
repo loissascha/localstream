@@ -146,21 +146,29 @@
 	async function play() {
 		if (!videoEl) return;
 		await videoEl.play();
-		onplay?.();
-		paused = false;
-		scheduleHideControls();
+	}
+
+	function handlePlay() {
 		syncState();
-		console.log('play');
+		onplay?.();
+		scheduleHideControls();
 	}
 
 	async function pause() {
 		if (!videoEl) return;
 		videoEl.pause();
-		onpause?.();
-		paused = true;
-		revealControls();
+	}
+
+	function handlePause() {
 		syncState();
-		console.log('pause');
+		onpause?.();
+		revealControls();
+	}
+
+	function handleEnded() {
+		syncState();
+		onended?.();
+		revealControls();
 	}
 
 	function setVolume(value: number) {
@@ -373,6 +381,9 @@
 		preload="metadata"
 		playsinline
 		src={href}
+		onplay={handlePlay}
+		onpause={handlePause}
+		onended={handleEnded}
 		onloadedmetadata={syncState}
 		ondurationchange={syncState}
 		onratechange={syncState}

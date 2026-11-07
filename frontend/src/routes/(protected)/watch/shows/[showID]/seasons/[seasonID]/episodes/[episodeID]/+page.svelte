@@ -45,6 +45,7 @@
 		`/api/episodes/stream?id=${encodeURIComponent(episodeId)}&token=${encodeURIComponent(auth.token ? auth.token : '')}`
 	);
 	let logTimer: ReturnType<typeof setInterval> | null = null;
+	let lastReportedState: string | null = null;
 
 	async function loadShowDetails() {
 		if (!auth.token) return;
@@ -82,12 +83,26 @@
 
 		const position = Number(currentTime.toFixed(2));
 		const normalizedDuration = Number.isFinite(duration) ? Number(duration.toFixed(2)) : 0;
+		const reportedState = `${episodeId}:${position}:${normalizedDuration}`;
+		if (reportedState === lastReportedState) return;
 		const almostDoneStatus =
 			normalizedDuration > 0 && position >= Math.max(normalizedDuration - 180, 0);
 		console.log('almost done status:', almostDoneStatus);
 		almostDone = almostDoneStatus;
 
-		await setShowWatchstate(showId, seasonId, episodeId, position, duration);
+		lastReportedState = reportedState;
+		try {
+			await setShowWatchstate(showId, seasonId, episodeId, position, duration);
+		} catch (e) {
+			if (lastReportedState === reportedState) lastReportedState = null;
+			console.error(e);
+		}
+	}
+
+	function finishPlaybackLogging() {
+		if (logTimer === null) return;
+		stopPlaybackLogging();
+		void logPlaybackStatus();
 	}
 
 	function startPlaybackLogging() {
@@ -216,8 +231,8 @@
 				{backlink}
 				title={`${showDetails?.name} - S${seasonDetails?.number}:E${episodeDetails?.number} - ${episodeMetadataDetails?.name}`}
 				onplay={startPlaybackLogging}
-				onpause={stopPlaybackLogging}
-				onended={stopPlaybackLogging}
+				onpause={finishPlaybackLogging}
+				onended={finishPlaybackLogging}
 				{subtitles}
 				bind:currentTime
 				bind:duration
@@ -254,8 +269,8 @@
 			<VideoPlayer
 				href={streamUrl}
 				onplay={startPlaybackLogging}
-				onpause={stopPlaybackLogging}
-				onended={stopPlaybackLogging}
+				onpause={finishPlaybackLogging}
+				onended={finishPlaybackLogging}
 				{subtitles}
 				bind:currentTime
 				bind:duration
