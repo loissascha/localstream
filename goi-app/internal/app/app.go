@@ -6,6 +6,7 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/config"
+	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
 type App struct {
@@ -65,10 +66,16 @@ func (a *App) addServerButtonPressed() {
 		return
 	}
 	a.addingNewServerError = ""
+	a.addingNewServerAddress = strings.TrimRight(a.addingNewServerAddress, "/")
+
+	localstream.NewClient(a.addingNewServerAddress)
 }
 
 func validateNewServerAddress(a string) error {
 	a = strings.TrimSpace(a)
+	if a == "" {
+		return fmt.Errorf("Address empty")
+	}
 	if !strings.HasPrefix(a, "http://") && !strings.HasPrefix(a, "https://") {
 		return fmt.Errorf("Missing prefix 'http://' or 'https://'")
 	}
