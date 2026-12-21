@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/config"
@@ -12,6 +13,7 @@ type App struct {
 
 	addingNewServer        bool
 	addingNewServerAddress string
+	addingNewServerError   string
 }
 
 func NewApp(c *config.Config) *App {
@@ -35,7 +37,13 @@ func (a *App) Draw(ui *goi.UI) {
 			ui.GroupBox("Add New Server", func(u *goi.UI) {
 				u.TextField("new_server_address", "http://ip:port/", &a.addingNewServerAddress)
 				if u.Button("add_server", "+ Add") {
+					a.addServerButtonPressed()
+				}
 
+				if a.addingNewServerError != "" {
+					u.Label(a.addingNewServerError, goi.LabelStyle{
+						Text: ui.Theme.Danger,
+					})
 				}
 			})
 		} else {
@@ -48,4 +56,22 @@ func (a *App) Draw(ui *goi.UI) {
 
 	ui.Label("Server is not nil")
 
+}
+
+func (a *App) addServerButtonPressed() {
+	err := validateNewServerAddress(a.addingNewServerAddress)
+	if err != nil {
+		a.addingNewServerError = err.Error()
+		return
+	}
+	a.addingNewServerError = ""
+}
+
+func validateNewServerAddress(a string) error {
+	a = strings.TrimSpace(a)
+	if !strings.HasPrefix(a, "http://") && !strings.HasPrefix(a, "https://") {
+		return fmt.Errorf("Missing prefix 'http://' or 'https://'")
+	}
+
+	return nil
 }
