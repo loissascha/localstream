@@ -2,27 +2,30 @@ package main
 
 import (
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/app"
 )
 
 func main() {
-	app := goi.NewApp(goi.AppOptions{
-		ID:                    "localstream.io",
-		Name:                  "Localstream",
-		QuitOnLastWindowClose: true,
-	})
+	app := app.NewApp()
 
 	theme := goi.Light()
 	if goi.PrefersDark() {
 		theme = goi.Dark()
 	}
 
-	app.OpenWindow(goi.Options{
+	a := goi.NewApp(goi.AppOptions{
+		ID:                    "localstream.io",
+		Name:                  "Localstream",
+		QuitOnLastWindowClose: true,
+	})
+
+	a.OpenWindow(goi.Options{
 		Title: "Localstream",
 		AppID: "localstream.io",
 		Theme: &theme,
-	}, func(u *goi.UI) {})
+	}, app.Draw)
 
-	err := app.Run()
+	err := a.Run()
 	if err != nil {
 		panic(err)
 	}
