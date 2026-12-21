@@ -51,6 +51,26 @@ func (c *Config) SaveServers() error {
 	return c.saveServers(ctx, c.servers)
 }
 
+func (c *Config) AddServer(ctx context.Context, address string) error {
+	uid := uuid.NewV7()
+	c.servers[uid] = Server{
+		ID:      uid,
+		Address: address,
+	}
+	err := c.saveServers(ctx, c.servers)
+	if err != nil {
+		return err
+	}
+	c.SetActiveServer(ctx, uid)
+	return nil
+}
+
+func (c *Config) SetActiveServer(ctx context.Context, id uuid.UUID) error {
+	c.activeServer = id
+	c.saveActiveServer(ctx)
+	return nil
+}
+
 func (c *Config) ActiveServer() *Server {
 	if c.activeServer == uuid.Nil() {
 		return nil
@@ -68,6 +88,18 @@ func (c *Config) saveServers(ctx context.Context, s map[uuid.UUID]Server) error 
 		return err
 	}
 	err = c.store.Put(ctx, "servers", m)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *Config) saveActiveServer(ctx context.Context) error {
+	m, err := json.Marshal(c.activeServer)
+	if err != nil {
+		return err
+	}
+	err = c.store.Put(ctx, "active_server", m)
 	if err != nil {
 		return err
 	}
