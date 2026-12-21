@@ -16,5 +16,7 @@ func NewApp(c *config.Config) *App {
 }
 
 func (a *App) Draw(ui *goi.UI) {
-	ui.Label("Some Label")
+	if len(a.config.Servers()) == 0 {
+		ui.Label("No Servers configured")
+	}
 }
