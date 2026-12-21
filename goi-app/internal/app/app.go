@@ -1,12 +1,18 @@
 package app
 
-import "github.com/loissascha/goi"
+import (
+	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/config"
+)
 
 type App struct {
+	config *config.Config
 }
 
-func NewApp() *App {
-	return &App{}
+func NewApp(c *config.Config) *App {
+	return &App{
+		config: c,
+	}
 }
 
 func (a *App) Draw(ui *goi.UI) {

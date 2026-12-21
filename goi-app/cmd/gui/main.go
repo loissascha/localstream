@@ -3,10 +3,16 @@ package main
 import (
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/app"
+	"github.com/loissascha/localstream/goi-app/internal/config"
 )
 
 func main() {
-	app := app.NewApp()
+	config, err := config.LoadConfig()
+	if err != nil {
+		panic(err)
+	}
+
+	app := app.NewApp(config)
 
 	theme := goi.Light()
 	if goi.PrefersDark() {
@@ -25,7 +31,7 @@ func main() {
 		Theme: &theme,
 	}, app.Draw)
 
-	err := a.Run()
+	err = a.Run()
 	if err != nil {
 		panic(err)
 	}
