@@ -151,6 +151,7 @@ func main() {
 	authMiddleware := middleware.NewAuthMiddleware(authService)
 
 	// handler
+	healthH := handler.NewHealthHandler(s)
 	authH := handler.NewAuthHandler(s, authService, authMiddleware)
 	libH := handler.NewLibraryHandler(s, authMiddleware, libService)
 	showH := handler.NewShowHandler(s, authMiddleware, showSerivce)
@@ -171,6 +172,7 @@ func main() {
 	reencodingH := handler.NewReencodingHandler(s, authMiddleware, reencodingSerivce)
 
 	// register routes
+	healthH.RegisterHandlers()
 	authH.RegisterHandlers()
 	libH.RegisterHandlers()
 	showH.RegisterRoutes()
