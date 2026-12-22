@@ -1,8 +1,8 @@
 package app
 
 import (
+	"container/list"
 	"fmt"
-	"image"
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/config"
@@ -56,7 +56,10 @@ func NewApp(c *config.Config) *App {
 		movieCollection:  []goi.CollectionItem{},
 		showCollection:   []goi.CollectionItem{},
 		imageCache: imageCache{
-			cache: map[string]image.Image{},
+			cache:    map[string]*list.Element{},
+			loading:  map[string]bool{},
+			order:    list.New(),
+			capacity: 100,
 		},
 	}
 }
