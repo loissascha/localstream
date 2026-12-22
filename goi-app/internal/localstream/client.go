@@ -6,14 +6,14 @@ import (
 	"time"
 )
 
-type Client struct {
+type Localstream struct {
 	client         *http.Client
 	baseAddress    string
 	cachedProfiles []ProfileResponse
 }
 
-func NewClient(baseAddress string) *Client {
-	return &Client{
+func NewLocalstream(baseAddress string) *Localstream {
+	return &Localstream{
 		client: &http.Client{
 			Timeout: 30 * time.Second,
 		},
@@ -21,7 +21,7 @@ func NewClient(baseAddress string) *Client {
 	}
 }
 
-func (c *Client) Health() error {
+func (c *Localstream) Health() error {
 	resp, err := c.client.Get(fmt.Sprintf("%s/api/health", c.baseAddress))
 	if err != nil {
 		return err

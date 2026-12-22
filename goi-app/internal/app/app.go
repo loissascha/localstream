@@ -10,7 +10,7 @@ import (
 
 type App struct {
 	config  *config.Config
-	lclient *localstream.Client
+	lclient *localstream.Localstream
 	serverSelection
 	profileSelection
 
@@ -36,7 +36,7 @@ func (a *App) Draw(ui *goi.UI) {
 
 	// if no localstream client created yet -> create it
 	if a.lclient == nil {
-		a.lclient = localstream.NewClient(activeServer.Address)
+		a.lclient = localstream.NewLocalstream(activeServer.Address)
 	}
 
 	// if no profile selected

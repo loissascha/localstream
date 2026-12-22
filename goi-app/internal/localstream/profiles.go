@@ -10,7 +10,7 @@ type ProfileResponse struct {
 	Username string `json:"username"`
 }
 
-func (c *Client) Profiles() ([]ProfileResponse, error) {
+func (c *Localstream) Profiles() ([]ProfileResponse, error) {
 	if c.cachedProfiles == nil {
 		pr, err := c.profiles()
 		if err != nil {
@@ -21,7 +21,7 @@ func (c *Client) Profiles() ([]ProfileResponse, error) {
 	return c.cachedProfiles, nil
 }
 
-func (c *Client) profiles() ([]ProfileResponse, error) {
+func (c *Localstream) profiles() ([]ProfileResponse, error) {
 	resp, err := c.client.Get(fmt.Sprintf("%s/api/auth/users/list", c.baseAddress))
 	if err != nil {
 		return nil, err

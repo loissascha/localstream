@@ -94,7 +94,7 @@ func (a *App) addServerButtonPressed() {
 	a.addingNewServerError = ""
 	a.addingNewServerAddress = strings.TrimRight(a.addingNewServerAddress, "/")
 
-	l := localstream.NewClient(a.addingNewServerAddress)
+	l := localstream.NewLocalstream(a.addingNewServerAddress)
 	err = l.Health()
 	if err != nil {
 		a.addingNewServerError = err.Error()
