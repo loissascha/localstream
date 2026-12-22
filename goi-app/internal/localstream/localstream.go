@@ -6,9 +6,13 @@ import (
 )
 
 type Localstream struct {
-	client         *http.Client
-	baseAddress    string
+	client      *http.Client
+	baseAddress string
+
 	cachedProfiles []ProfileResponse
+
+	showsLastLoaded time.Time
+	cachedShows     []ShowInfo
 
 	loggedIn         bool
 	loggedInUsername string

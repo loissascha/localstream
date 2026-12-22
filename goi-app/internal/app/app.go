@@ -74,6 +74,7 @@ func (a *App) drawContent(ui *goi.UI) {
 	switch a.menuSelected {
 	case 0:
 		ui.Label("Home")
+		a.lclient.Shows()
 	case 1:
 		ui.Label("Shows")
 	case 2:
