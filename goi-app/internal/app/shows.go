@@ -27,8 +27,9 @@ func (a *App) drawShows(u *goi.UI) {
 		Layout: func(u *goi.UI, cc goi.CollectionCell) {
 			u.Theme.Gap = 0
 			u.Image(cc.Item.Thumbnail, 400, goi.ImageContain)
-			u.Label(fmt.Sprintf("ID: %s", cc.Item.ID))
-			u.Label(fmt.Sprintf("%s", cc.Item.Label))
+			u.Label(fmt.Sprintf("%s", cc.Item.Label), goi.LabelStyle{
+				Align: goi.AlignCenter,
+			})
 		},
 	})
 	u.Theme.Surface = surface
