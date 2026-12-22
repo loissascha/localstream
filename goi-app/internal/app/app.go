@@ -33,6 +33,7 @@ func (a *App) Draw(ui *goi.UI) {
 
 	// draw server selection
 	if activeServer == nil {
+		a.lclient = nil
 		a.drawServerSelection(ui)
 		return
 	}
@@ -114,7 +115,6 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 	}, func(u *goi.UI) {
 		if u.Button("change_server", "Change Server", u.DangerButton()) {
 			a.config.SetActiveServer(context.Background(), uuid.Nil())
-			a.lclient = nil
 		}
 	})
 }

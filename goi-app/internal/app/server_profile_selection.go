@@ -34,7 +34,6 @@ func (a *App) drawServerProfileSelection(u *goi.UI) {
 
 			if u.Button("change_server", "Change Server", u.DangerButton()) {
 				a.config.SetActiveServer(context.Background(), uuid.Nil())
-				a.lclient = nil
 			}
 		})
 	})
