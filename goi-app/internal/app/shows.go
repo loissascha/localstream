@@ -36,8 +36,18 @@ func (a *App) drawShows(u *goi.UI) {
 
 	if result.Activated != "" {
 		fmt.Println("result.Activated", result.Activated, a.selectedElement.IDs)
+		a.openShowID(result.Activated)
 	}
 	if result.Changed {
 		fmt.Println("result.Changed")
+	}
+}
+
+func (a *App) openShowID(id string) {
+	shows := a.lclient.Shows()
+	for _, show := range shows {
+		if show.ID == id {
+			fmt.Println("found show:", show.Name)
+		}
 	}
 }

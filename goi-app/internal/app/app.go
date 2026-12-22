@@ -11,14 +11,27 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
+type page int
+
+const (
+	PageServerSelection  page = 0
+	PageProfileSelection page = 5
+	PageMainArea         page = 10
+	PageShowDetails      page = 20
+)
+
 type App struct {
 	config  *config.Config
 	lclient *localstream.Localstream
 	serverSelection
 	profileSelection
 
+	page page
+
 	lastMenuSelected int
 	menuSelected     int
+
+	openShow *localstream.ShowInfo
 
 	selectedElement goi.Selection
 }
@@ -34,7 +47,8 @@ func (a *App) Draw(ui *goi.UI) {
 	activeServer := a.config.ActiveServer()
 
 	// draw server selection
-	if activeServer == nil {
+	if activeServer == nil || a.page == PageServerSelection {
+		a.page = PageServerSelection
 		a.lclient = nil
 		a.drawServerSelection(ui)
 		return
@@ -46,11 +60,12 @@ func (a *App) Draw(ui *goi.UI) {
 	}
 
 	// if no profile selected
-	if a.selectedProfile == nil {
+	if a.selectedProfile == nil || a.page == PageProfileSelection {
 		a.drawServerProfileSelection(ui)
 		return
 	}
 
+	// login
 	if !a.lclient.LoggedIn() {
 		err := a.lclient.Login(a.selectedProfile.Username)
 		if err != nil {
