@@ -7,8 +7,9 @@ import (
 )
 
 type Client struct {
-	client      *http.Client
-	baseAddress string
+	client         *http.Client
+	baseAddress    string
+	cachedProfiles map[int64]ProfileResponse
 }
 
 func NewClient(baseAddress string) *Client {
@@ -28,7 +29,7 @@ func (c *Client) Health() error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != 200 {
-		return fmt.Errorf("Health status not received. Status: %d", resp.StatusCode)
+		return fmt.Errorf("request error. Status: %d", resp.StatusCode)
 	}
 	return nil
 }

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"uuid"
 
 	"github.com/loissascha/goi"
@@ -9,10 +10,22 @@ import (
 
 func (a *App) drawServerProfileSelection(u *goi.UI) {
 	u.Center(400, func(u *goi.UI) {
-		u.Panel(goi.PanelStyle{}, func(u *goi.UI) {
+		u.Panel(goi.PanelStyle{
+			Padding: u.Theme.Padding,
+			Radius:  u.Theme.Radius,
+		}, func(u *goi.UI) {
 			u.Label("Choose Profile")
 
-			if u.Button("change_server", "Change Server") {
+			pr, err := a.lclient.Profiles()
+			if err != nil {
+				panic(err)
+			}
+
+			for _, p := range pr {
+				u.Button(fmt.Sprintf("prfile_%d", p.ID), fmt.Sprintf("%s", p.Username), u.PrimaryButton())
+			}
+
+			if u.Button("change_server", "Change Server", u.DangerButton()) {
 				a.config.SetActiveServer(context.Background(), uuid.Nil())
 				a.lclient = nil
 			}
