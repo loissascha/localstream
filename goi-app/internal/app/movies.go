@@ -17,7 +17,9 @@ func (a *App) drawMovies(u *goi.UI) {
 		})
 	}
 	surface := u.Theme.Surface
+	focus := u.Theme.FocusIndicator
 	u.Theme.Surface = u.Theme.Background
+	u.Theme.FocusIndicator = goi.FocusNone
 	result := u.GridView("movie_elements_grid", items, &a.selectedMovieElement, u.AvailableHeight(), goi.CollectionOptions{
 		ActivateOnSingleClick: true,
 		MinCellWidth:          ELEMENTS_GRID_MIN_CELL_WIDTH,
@@ -34,6 +36,7 @@ func (a *App) drawMovies(u *goi.UI) {
 		},
 	})
 	u.Theme.Surface = surface
+	u.Theme.FocusIndicator = focus
 
 	if result.Activated != "" {
 		// a.openShowID(result.Activated)

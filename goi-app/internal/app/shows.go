@@ -22,7 +22,9 @@ func (a *App) drawShows(u *goi.UI) {
 		})
 	}
 	surface := u.Theme.Surface
+	focus := u.Theme.FocusIndicator
 	u.Theme.Surface = u.Theme.Background
+	u.Theme.FocusIndicator = goi.FocusNone
 	result := u.GridView("show_elements_grid", items, &a.selectedShowElement, u.AvailableHeight(), goi.CollectionOptions{
 		ActivateOnSingleClick: true,
 		MinCellWidth:          ELEMENTS_GRID_MIN_CELL_WIDTH,
@@ -39,6 +41,7 @@ func (a *App) drawShows(u *goi.UI) {
 		},
 	})
 	u.Theme.Surface = surface
+	u.Theme.FocusIndicator = focus
 
 	if result.Activated != "" {
 		a.openShowID(result.Activated)
