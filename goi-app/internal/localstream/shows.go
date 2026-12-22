@@ -35,23 +35,24 @@ func (c *Localstream) Shows() []*ShowInfo {
 				newShows := []*ShowInfo{}
 				for _, s := range resp.Shows {
 					si := ShowInfo{
-						ID:          s.ID,
-						Name:        s.Name,
-						Year:        s.Year,
-						FetchSource: s.FetchSource,
-						Description: s.Description,
-						CreatedAt:   s.CreatedAt,
+						ID:             s.ID,
+						Name:           s.Name,
+						Year:           s.Year,
+						FetchSource:    s.FetchSource,
+						Description:    s.Description,
+						CreatedAt:      s.CreatedAt,
+						MediumImageUrl: s.MediumImageUrl,
 					}
-					if s.MediumImageUrl != "" {
-						go func(showInfo *ShowInfo) {
-							i, err := loadImage(fmt.Sprintf("%s%s", c.baseAddress, s.MediumImageUrl))
-							if err != nil {
-								fmt.Println("error loading image:", err)
-							} else {
-								showInfo.Image = i
-							}
-						}(&si)
-					}
+					// if s.MediumImageUrl != "" {
+					// 	go func(showInfo *ShowInfo) {
+					// 		i, err := loadImage(fmt.Sprintf("%s%s", c.baseAddress, s.MediumImageUrl))
+					// 		if err != nil {
+					// 			fmt.Println("error loading image:", err)
+					// 		} else {
+					// 			showInfo.Image = i
+					// 		}
+					// 	}(&si)
+					// }
 					newShows = append(newShows, &si)
 				}
 				c.cachedShows = newShows

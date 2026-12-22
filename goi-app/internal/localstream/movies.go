@@ -44,30 +44,32 @@ func (c *Localstream) Movies() []*MovieInfo {
 				newMovies := []*MovieInfo{}
 				for _, m := range resp.Movies {
 					mi := MovieInfo{
-						ID:          m.ID,
-						Name:        m.Name,
-						Year:        m.Year,
-						Description: m.Description,
-						FetchSource: m.FetchSource,
-						CreatedAt:   m.CreatedAt,
-						Position:    m.Position,
-						Duration:    m.Duration,
-						Finished:    m.Finished,
-						Percentage:  m.Percentage,
-						Playable:    m.Playable,
-						HadErrors:   m.HadErrors,
-						HadWarnings: m.HadWarnings,
+						ID:               m.ID,
+						Name:             m.Name,
+						Year:             m.Year,
+						Description:      m.Description,
+						MediumImageUrl:   m.MediumImageUrl,
+						BackdropImageUrl: m.BackdropImageUrl,
+						FetchSource:      m.FetchSource,
+						CreatedAt:        m.CreatedAt,
+						Position:         m.Position,
+						Duration:         m.Duration,
+						Finished:         m.Finished,
+						Percentage:       m.Percentage,
+						Playable:         m.Playable,
+						HadErrors:        m.HadErrors,
+						HadWarnings:      m.HadWarnings,
 					}
-					if m.MediumImageUrl != "" {
-						go func(movieInfo *MovieInfo) {
-							i, err := loadImage(fmt.Sprintf("%s%s", c.baseAddress, m.MediumImageUrl))
-							if err != nil {
-								fmt.Println("error loading image:", err)
-							} else {
-								movieInfo.Image = i
-							}
-						}(&mi)
-					}
+					// if m.MediumImageUrl != "" {
+					// 	go func(movieInfo *MovieInfo) {
+					// 		i, err := loadImage(fmt.Sprintf("%s%s", c.baseAddress, m.MediumImageUrl))
+					// 		if err != nil {
+					// 			fmt.Println("error loading image:", err)
+					// 		} else {
+					// 			movieInfo.Image = i
+					// 		}
+					// 	}(&mi)
+					// }
 					newMovies = append(newMovies, &mi)
 				}
 				c.cachedMovies = newMovies
