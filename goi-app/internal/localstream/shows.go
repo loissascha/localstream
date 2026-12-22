@@ -24,11 +24,15 @@ type ShowListResponse struct {
 func (c *Localstream) Shows() []ShowInfo {
 	dur := time.Now().Sub(c.showsLastLoaded)
 	if dur > 5*time.Minute {
-		resp, err := c.loadShows()
-		if err != nil {
-			panic(err) // TODO: error handling
-		}
-		c.cachedShows = resp.Shows
+		c.showsLastLoaded = time.Now()
+		go func() {
+			resp, err := c.loadShows()
+			if err != nil {
+				fmt.Println("err:", err)
+			} else {
+				c.cachedShows = resp.Shows
+			}
+		}()
 	}
 
 	return c.cachedShows

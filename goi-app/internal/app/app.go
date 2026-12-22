@@ -74,7 +74,10 @@ func (a *App) drawContent(ui *goi.UI) {
 	switch a.menuSelected {
 	case 0:
 		ui.Label("Home")
-		a.lclient.Shows()
+		shows := a.lclient.Shows()
+		for _, show := range shows {
+			ui.Button(fmt.Sprintf("bshow_%s", show.ID), fmt.Sprintf("%s", show.Name))
+		}
 	case 1:
 		ui.Label("Shows")
 	case 2:

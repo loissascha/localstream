@@ -25,5 +25,7 @@ func NewLocalstream(baseAddress string) *Localstream {
 			Timeout: 30 * time.Second,
 		},
 		baseAddress: baseAddress,
+
+		cachedShows: []ShowInfo{},
 	}
 }
