@@ -46,7 +46,7 @@ func main() {
 		Theme:  &theme,
 		Width:  1800,
 		Height: 1200,
-	}, app.Draw)
+	}, app.Run)
 
 	err = a.Run()
 	if err != nil {
