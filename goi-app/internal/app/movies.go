@@ -26,7 +26,11 @@ func (a *App) drawMovies(u *goi.UI) {
 		},
 		Layout: func(u *goi.UI, cc goi.CollectionCell) {
 			u.Theme.Gap = 0
-			u.Image(cc.Item.Thumbnail, 400, goi.ImageContain)
+			movie := a.lclient.Movie(cc.Item.ID)
+			if movie != nil {
+				image := a.getCachedWebImage(movie.MediumImageUrl)
+				u.Image(image, 400, goi.ImageContain)
+			}
 			u.Label(cc.Item.Label, goi.LabelStyle{
 				Align: goi.AlignCenter,
 			})
