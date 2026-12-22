@@ -24,6 +24,8 @@ type ShowListResponse struct {
 }
 
 func (c *Localstream) Show(id string) *ShowInfo {
+	c.showsMu.RLock()
+	defer c.showsMu.RUnlock()
 	s, found := c.cachedShowsLookup[id]
 	if !found {
 		return nil
@@ -32,6 +34,8 @@ func (c *Localstream) Show(id string) *ShowInfo {
 }
 
 func (c *Localstream) Shows() []*ShowInfo {
+	c.showsMu.Lock()
+	defer c.showsMu.Unlock()
 	dur := time.Now().Sub(c.showsLastSynced)
 	if dur > 5*time.Minute {
 		c.showsLastSynced = time.Now()
@@ -53,33 +57,26 @@ func (c *Localstream) Shows() []*ShowInfo {
 					if s.MediumImageUrl != "" {
 						si.MediumImageUrl = c.baseAddress + s.MediumImageUrl
 					}
-					// if s.MediumImageUrl != "" {
-					// 	go func(showInfo *ShowInfo) {
-					// 		i, err := loadImage(fmt.Sprintf("%s%s", c.baseAddress, s.MediumImageUrl))
-					// 		if err != nil {
-					// 			fmt.Println("error loading image:", err)
-					// 		} else {
-					// 			showInfo.Image = i
-					// 		}
-					// 	}(&si)
-					// }
 					newShows = append(newShows, &si)
 				}
+				newLookup := c.buildShowsLookup(newShows)
+
+				c.showsMu.Lock()
 				c.cachedShows = newShows
-				c.reloadShowsLookup()
+				c.cachedShowsLookup = newLookup
+				c.showsMu.Unlock()
 			}
 		}()
 	}
-
 	return c.cachedShows
 }
 
-func (c *Localstream) reloadShowsLookup() {
-	newLookup := make(map[string]*ShowInfo, len(c.cachedShows))
-	for _, s := range c.cachedShows {
+func (c *Localstream) buildShowsLookup(input []*ShowInfo) map[string]*ShowInfo {
+	newLookup := make(map[string]*ShowInfo, len(input))
+	for _, s := range input {
 		newLookup[s.ID] = s
 	}
-	c.cachedShowsLookup = newLookup
+	return newLookup
 }
 
 // GET /api/shows
