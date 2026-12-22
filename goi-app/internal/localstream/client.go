@@ -9,7 +9,7 @@ import (
 type Client struct {
 	client         *http.Client
 	baseAddress    string
-	cachedProfiles map[int64]ProfileResponse
+	cachedProfiles []ProfileResponse
 }
 
 func NewClient(baseAddress string) *Client {
