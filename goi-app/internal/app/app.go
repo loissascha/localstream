@@ -11,24 +11,30 @@ import (
 type page int
 
 const (
-	PageMainArea    page = 10
-	PageShowDetails page = 20
+	PageMainArea     page = 10
+	PageShowDetails  page = 20
+	PageMovieDetails page = 20
 )
 
 type App struct {
 	config  *config.Config
 	lclient *localstream.Localstream
+
 	serverSelection
 	profileSelection
 
+	// state machine for pages
 	page page
 
+	// top menu selection
 	lastMenuSelected int
 	menuSelected     int
 
+	// open elements on detail pages
 	openShow *localstream.ShowInfo
 
-	selectedElement goi.Selection
+	// selected show element
+	selectedShowElement goi.Selection
 }
 
 func NewApp(c *config.Config) *App {
@@ -57,6 +63,8 @@ func (a *App) draw(ui *goi.UI) {
 	switch a.page {
 	case PageMainArea:
 		a.drawMainAreaContent(ui)
+	case PageShowDetails:
+		ui.Label(fmt.Sprintf("%s", a.openShow.Name))
 	}
 }
 
@@ -93,6 +101,15 @@ func (a *App) update() {
 		switch a.menuSelected {
 		case 0:
 			fmt.Println("Home loading")
+			a.page = PageMainArea
+		case 1:
+			a.page = PageMainArea
+		case 2:
+			a.page = PageMainArea
+		case 3:
+			a.page = PageMainArea
+		case int(PageShowDetails):
+			a.page = PageShowDetails
 		}
 
 		a.lastMenuSelected = a.menuSelected

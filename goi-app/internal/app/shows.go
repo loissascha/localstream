@@ -18,8 +18,9 @@ func (a *App) drawShows(u *goi.UI) {
 	}
 	surface := u.Theme.Surface
 	u.Theme.Surface = u.Theme.Background
-	result := u.GridView("elements_grid", items, &a.selectedElement, u.AvailableHeight(), goi.CollectionOptions{
-		MinCellWidth: 250,
+	result := u.GridView("elements_grid", items, &a.selectedShowElement, u.AvailableHeight(), goi.CollectionOptions{
+		ActivateOnSingleClick: true,
+		MinCellWidth:          250,
 		Style: goi.ListStyle{
 			HoverBackground: goi.Solid(surface),
 			RowHeight:       500,
@@ -35,19 +36,19 @@ func (a *App) drawShows(u *goi.UI) {
 	u.Theme.Surface = surface
 
 	if result.Activated != "" {
-		fmt.Println("result.Activated", result.Activated, a.selectedElement.IDs)
 		a.openShowID(result.Activated)
 	}
-	if result.Changed {
-		fmt.Println("result.Changed")
-	}
+	// if result.Changed {
+	// 	fmt.Println("result.Changed")
+	// }
 }
 
 func (a *App) openShowID(id string) {
 	shows := a.lclient.Shows()
 	for _, show := range shows {
 		if show.ID == id {
-			fmt.Println("found show:", show.Name)
+			a.openShow = show
+			a.page = PageShowDetails
 		}
 	}
 }

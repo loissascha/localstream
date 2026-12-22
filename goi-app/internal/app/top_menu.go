@@ -24,7 +24,14 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 		HorizontalAlign: goi.AlignCenter,
 		VerticalAlign:   goi.AlignBottom,
 	}, func(u *goi.UI) {
-		u.Tabs("main_menu_tabs", []string{"Home", "Shows", "Movies", "Collections"}, &a.menuSelected)
+		switch a.page {
+		case PageMainArea:
+			u.Tabs("main_menu_tabs", []string{"Home", "Shows", "Movies", "Collections"}, &a.menuSelected)
+		default:
+			if u.Button("main_menu_back", "Back") {
+				a.page = PageMainArea
+			}
+		}
 	})
 	u[2].Box(goi.BoxStyle{
 		FitContent:      true,
