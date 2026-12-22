@@ -24,9 +24,9 @@ type ShowListResponse struct {
 }
 
 func (c *Localstream) Shows() []*ShowInfo {
-	dur := time.Now().Sub(c.showsLastLoaded)
+	dur := time.Now().Sub(c.showsLastSynced)
 	if dur > 5*time.Minute {
-		c.showsLastLoaded = time.Now()
+		c.showsLastSynced = time.Now()
 		go func() {
 			resp, err := c.loadShows()
 			if err != nil {
