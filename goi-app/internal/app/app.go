@@ -47,9 +47,21 @@ func (a *App) Draw(ui *goi.UI) {
 func (a *App) drawTopMenu(ui *goi.UI) {
 	prev := ui.Theme.Gap
 	ui.Theme.Gap = 35
-	u := ui.Split(goi.Dynamic(), goi.Flex(1), goi.Dynamic())
+	u := ui.Split(goi.Flex(1), goi.Fixed(600), goi.Flex(1))
 	ui.Theme.Gap = prev
 	u[0].Label("Logo")
-	u[1].Tabs("main_menu_tabs", []string{"Home", "Shows", "Movies", "Collections"}, &a.menuSelected)
-	u[2].Label("Profile")
+	u[1].Box(goi.BoxStyle{
+		ContentWidth:    600,
+		HorizontalAlign: goi.AlignCenter,
+		VerticalAlign:   goi.AlignBottom,
+	}, func(u *goi.UI) {
+		u.Tabs("main_menu_tabs", []string{"Home", "Shows", "Movies", "Collections"}, &a.menuSelected)
+	})
+	u[2].Box(goi.BoxStyle{
+		FitContent:      true,
+		HorizontalAlign: goi.AlignRight,
+		VerticalAlign:   goi.AlignTop,
+	}, func(u *goi.UI) {
+		u.Label("Profile")
+	})
 }
