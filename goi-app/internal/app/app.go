@@ -10,6 +10,7 @@ type App struct {
 	config  *config.Config
 	lclient *localstream.Client
 	serverSelection
+	profileSelection
 }
 
 func NewApp(c *config.Config) *App {
@@ -33,5 +34,7 @@ func (a *App) Draw(ui *goi.UI) {
 	}
 
 	// if no profile selected
-	a.drawServerProfileSelection(ui)
+	if a.selectedProfile == nil {
+		a.drawServerProfileSelection(ui)
+	}
 }

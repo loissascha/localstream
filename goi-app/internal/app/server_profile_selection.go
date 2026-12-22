@@ -6,7 +6,12 @@ import (
 	"uuid"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
+
+type profileSelection struct {
+	selectedProfile *localstream.ProfileResponse
+}
 
 func (a *App) drawServerProfileSelection(u *goi.UI) {
 	u.Center(400, func(u *goi.UI) {
@@ -22,7 +27,9 @@ func (a *App) drawServerProfileSelection(u *goi.UI) {
 			}
 
 			for _, p := range pr {
-				u.Button(fmt.Sprintf("prfile_%d", p.ID), fmt.Sprintf("%s", p.Username), u.PrimaryButton())
+				if u.Button(fmt.Sprintf("prfile_%d", p.ID), fmt.Sprintf("%s", p.Username), u.PrimaryButton()) {
+					a.selectedProfile = &p
+				}
 			}
 
 			if u.Button("change_server", "Change Server", u.DangerButton()) {
