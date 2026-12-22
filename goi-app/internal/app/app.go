@@ -1,7 +1,9 @@
 package app
 
 import (
+	"context"
 	"fmt"
+	"uuid"
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/assets"
@@ -110,6 +112,9 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 		HorizontalAlign: goi.AlignRight,
 		VerticalAlign:   goi.AlignTop,
 	}, func(u *goi.UI) {
-		u.Label("Profile")
+		if u.Button("change_server", "Change Server", u.DangerButton()) {
+			a.config.SetActiveServer(context.Background(), uuid.Nil())
+			a.lclient = nil
+		}
 	})
 }
