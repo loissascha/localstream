@@ -1,7 +1,9 @@
 package app
 
 import (
+	"context"
 	"fmt"
+	"time"
 
 	"github.com/loissascha/goi"
 )
@@ -17,7 +19,13 @@ func (a *App) drawServerSelection(ui *goi.UI) {
 		ui.Label("No Servers configured")
 	}
 	for _, server := range a.config.Servers() {
-		ui.Label(fmt.Sprintf("%s", server.Address))
+		if ui.Button(fmt.Sprintf("server_sel_%s", server.ID), fmt.Sprintf("%s", server.Address)) {
+			ctx, _ := context.WithTimeout(context.Background(), 5*time.Second)
+			err := a.config.SetActiveServer(ctx, server.ID)
+			if err != nil {
+				fmt.Println("err:", err)
+			}
+		}
 	}
 
 	if a.addingNewServer {
