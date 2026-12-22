@@ -193,7 +193,7 @@ func main() {
 	reencodingH.RegisterRoutes()
 
 	fileServer := http.FileServer(http.Dir("./static"))
-	s.GetMux().Handle("/static/", http.StripPrefix("/static/", fileServer))
+	s.Handle("/static/", http.StripPrefix("/static/", fileServer).ServeHTTP)
 
 	frontendFS, err := fs.Sub(frontend.FS, "build")
 	if err != nil {
