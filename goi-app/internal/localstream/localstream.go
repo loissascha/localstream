@@ -11,11 +11,13 @@ type Localstream struct {
 
 	cachedProfiles []ProfileResponse
 
-	showsLastSynced time.Time
-	cachedShows     []*ShowInfo
+	showsLastSynced   time.Time
+	cachedShows       []*ShowInfo
+	cachedShowsLookup map[string]*ShowInfo
 
-	moviesLastSynced time.Time
-	cachedMovies     []*MovieInfo
+	moviesLastSynced   time.Time
+	cachedMovies       []*MovieInfo
+	cachedMoviesLookup map[string]*MovieInfo
 
 	loggedIn         bool
 	loggedInUsername string
@@ -29,7 +31,9 @@ func NewLocalstream(baseAddress string) *Localstream {
 		},
 		baseAddress: baseAddress,
 
-		cachedMovies: []*MovieInfo{},
-		cachedShows:  []*ShowInfo{},
+		cachedMoviesLookup: map[string]*MovieInfo{},
+		cachedMovies:       []*MovieInfo{},
+		cachedShowsLookup:  map[string]*ShowInfo{},
+		cachedShows:        []*ShowInfo{},
 	}
 }

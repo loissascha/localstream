@@ -23,6 +23,14 @@ type ShowListResponse struct {
 	Shows []ShowInfo `json:"shows"`
 }
 
+func (c *Localstream) Show(id string) *ShowInfo {
+	s, found := c.cachedShowsLookup[id]
+	if !found {
+		return nil
+	}
+	return s
+}
+
 func (c *Localstream) Shows() []*ShowInfo {
 	dur := time.Now().Sub(c.showsLastSynced)
 	if dur > 5*time.Minute {
@@ -35,13 +43,15 @@ func (c *Localstream) Shows() []*ShowInfo {
 				newShows := []*ShowInfo{}
 				for _, s := range resp.Shows {
 					si := ShowInfo{
-						ID:             s.ID,
-						Name:           s.Name,
-						Year:           s.Year,
-						FetchSource:    s.FetchSource,
-						Description:    s.Description,
-						CreatedAt:      s.CreatedAt,
-						MediumImageUrl: s.MediumImageUrl,
+						ID:          s.ID,
+						Name:        s.Name,
+						Year:        s.Year,
+						FetchSource: s.FetchSource,
+						Description: s.Description,
+						CreatedAt:   s.CreatedAt,
+					}
+					if s.MediumImageUrl != "" {
+						si.MediumImageUrl = c.baseAddress + s.MediumImageUrl
 					}
 					// if s.MediumImageUrl != "" {
 					// 	go func(showInfo *ShowInfo) {
@@ -56,6 +66,7 @@ func (c *Localstream) Shows() []*ShowInfo {
 					newShows = append(newShows, &si)
 				}
 				c.cachedShows = newShows
+				c.reloadShowsLookup()
 			}
 		}()
 	}
@@ -63,19 +74,12 @@ func (c *Localstream) Shows() []*ShowInfo {
 	return c.cachedShows
 }
 
-func loadImage(url string) (image.Image, error) {
-	resp, err := http.Get(url)
-	if err != nil {
-		return nil, err
+func (c *Localstream) reloadShowsLookup() {
+	newLookup := make(map[string]*ShowInfo, len(c.cachedShows))
+	for _, s := range c.cachedShows {
+		newLookup[s.ID] = s
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("unexpected status: %s", resp.Status)
-	}
-
-	img, _, err := image.Decode(resp.Body)
-	return img, err
+	c.cachedShowsLookup = newLookup
 }
 
 // GET /api/shows

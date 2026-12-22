@@ -34,7 +34,11 @@ func (a *App) drawShows(u *goi.UI) {
 		},
 		Layout: func(u *goi.UI, cc goi.CollectionCell) {
 			u.Theme.Gap = 0
-			u.Image(cc.Item.Thumbnail, 400, goi.ImageContain)
+			show := a.lclient.Show(cc.Item.ID)
+			if show != nil {
+				image := a.getCachedWebImage(show.MediumImageUrl)
+				u.Image(image, 400, goi.ImageContain)
+			}
 			u.Label(fmt.Sprintf("%s", cc.Item.Label), goi.LabelStyle{
 				Align: goi.AlignCenter,
 			})
@@ -52,11 +56,9 @@ func (a *App) drawShows(u *goi.UI) {
 }
 
 func (a *App) openShowID(id string) {
-	shows := a.lclient.Shows()
-	for _, show := range shows {
-		if show.ID == id {
-			a.openShow = show
-			a.page = PageShowDetails
-		}
+	show := a.lclient.Show(id)
+	if show != nil {
+		a.openShow = show
+		a.page = PageShowDetails
 	}
 }

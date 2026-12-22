@@ -32,6 +32,14 @@ type MovieInfo struct {
 	BackdropImage    image.Image `json:"-"`
 }
 
+func (c *Localstream) Movie(id string) *MovieInfo {
+	m, found := c.cachedMoviesLookup[id]
+	if !found {
+		return nil
+	}
+	return m
+}
+
 func (c *Localstream) Movies() []*MovieInfo {
 	dur := time.Now().Sub(c.moviesLastSynced)
 	if dur > 5*time.Minute {
@@ -44,21 +52,25 @@ func (c *Localstream) Movies() []*MovieInfo {
 				newMovies := []*MovieInfo{}
 				for _, m := range resp.Movies {
 					mi := MovieInfo{
-						ID:               m.ID,
-						Name:             m.Name,
-						Year:             m.Year,
-						Description:      m.Description,
-						MediumImageUrl:   m.MediumImageUrl,
-						BackdropImageUrl: m.BackdropImageUrl,
-						FetchSource:      m.FetchSource,
-						CreatedAt:        m.CreatedAt,
-						Position:         m.Position,
-						Duration:         m.Duration,
-						Finished:         m.Finished,
-						Percentage:       m.Percentage,
-						Playable:         m.Playable,
-						HadErrors:        m.HadErrors,
-						HadWarnings:      m.HadWarnings,
+						ID:          m.ID,
+						Name:        m.Name,
+						Year:        m.Year,
+						Description: m.Description,
+						FetchSource: m.FetchSource,
+						CreatedAt:   m.CreatedAt,
+						Position:    m.Position,
+						Duration:    m.Duration,
+						Finished:    m.Finished,
+						Percentage:  m.Percentage,
+						Playable:    m.Playable,
+						HadErrors:   m.HadErrors,
+						HadWarnings: m.HadWarnings,
+					}
+					if m.MediumImageUrl != "" {
+						mi.MediumImageUrl = c.baseAddress + m.MediumImageUrl
+					}
+					if m.BackdropImageUrl != "" {
+						mi.BackdropImageUrl = c.baseAddress + m.BackdropImageUrl
 					}
 					// if m.MediumImageUrl != "" {
 					// 	go func(movieInfo *MovieInfo) {
@@ -73,11 +85,20 @@ func (c *Localstream) Movies() []*MovieInfo {
 					newMovies = append(newMovies, &mi)
 				}
 				c.cachedMovies = newMovies
+				c.reloadMoviesLookup()
 			}
 		}()
 	}
 
 	return c.cachedMovies
+}
+
+func (c *Localstream) reloadMoviesLookup() {
+	newLookup := make(map[string]*MovieInfo, len(c.cachedMovies))
+	for _, m := range c.cachedMovies {
+		newLookup[m.ID] = m
+	}
+	c.cachedMoviesLookup = newLookup
 }
 
 // GET /api/v1/movies/list

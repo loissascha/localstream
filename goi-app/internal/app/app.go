@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"image"
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/config"
@@ -22,6 +23,8 @@ type App struct {
 
 	serverSelection
 	profileSelection
+
+	imageCache
 
 	// state machine for pages
 	page page
@@ -44,6 +47,9 @@ func NewApp(c *config.Config) *App {
 		config:           c,
 		page:             PageMainArea,
 		lastMenuSelected: -1,
+		imageCache: imageCache{
+			cache: map[string]image.Image{},
+		},
 	}
 }
 
