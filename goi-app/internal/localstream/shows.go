@@ -3,18 +3,20 @@ package localstream
 import (
 	"encoding/json"
 	"fmt"
+	"image"
 	"net/http"
 	"time"
 )
 
 type ShowInfo struct {
-	ID             string    `json:"id"`
-	Name           string    `json:"name"`
-	Year           int       `json:"year"`
-	FetchSource    string    `json:"fetch_source"`
-	Description    string    `json:"description"`
-	MediumImageUrl string    `json:"medium_image_url"`
-	CreatedAt      time.Time `json:"created_at"`
+	ID             string      `json:"id"`
+	Name           string      `json:"name"`
+	Year           int         `json:"year"`
+	FetchSource    string      `json:"fetch_source"`
+	Description    string      `json:"description"`
+	MediumImageUrl string      `json:"medium_image_url"`
+	CreatedAt      time.Time   `json:"created_at"`
+	Image          image.Image `json:"-"`
 }
 
 type ShowListResponse struct {
@@ -27,6 +29,7 @@ func (c *Localstream) Shows() []ShowInfo {
 		c.showsLastLoaded = time.Now()
 		go func() {
 			resp, err := c.loadShows()
+			// TODO: per image load image
 			if err != nil {
 				fmt.Println("err:", err)
 			} else {

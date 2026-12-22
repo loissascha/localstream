@@ -19,6 +19,8 @@ type App struct {
 
 	lastMenuSelected int
 	menuSelected     int
+
+	selectedElement goi.Selection
 }
 
 func NewApp(c *config.Config) *App {
@@ -77,12 +79,10 @@ func (a *App) drawContent(ui *goi.UI) {
 	switch a.menuSelected {
 	case 0:
 		ui.Label("Home")
-		shows := a.lclient.Shows()
-		for _, show := range shows {
-			ui.Button(fmt.Sprintf("bshow_%s", show.ID), fmt.Sprintf("%s", show.Name))
-		}
+		a.drawShows(ui)
 	case 1:
 		ui.Label("Shows")
+		a.drawShows(ui)
 	case 2:
 		ui.Label("Movies")
 	case 3:
