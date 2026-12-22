@@ -2,6 +2,7 @@ package localstream
 
 import (
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -12,10 +13,12 @@ type Localstream struct {
 	cachedProfiles []ProfileResponse
 
 	showsLastSynced   time.Time
+	showsMu           sync.RWMutex
 	cachedShows       []*ShowInfo
 	cachedShowsLookup map[string]*ShowInfo
 
 	moviesLastSynced   time.Time
+	moviesMu           sync.RWMutex
 	cachedMovies       []*MovieInfo
 	cachedMoviesLookup map[string]*MovieInfo
 

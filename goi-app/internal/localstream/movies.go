@@ -33,6 +33,8 @@ type MovieInfo struct {
 }
 
 func (c *Localstream) Movie(id string) *MovieInfo {
+	c.moviesMu.RLock()
+	defer c.moviesMu.RUnlock()
 	m, found := c.cachedMoviesLookup[id]
 	if !found {
 		return nil
@@ -41,6 +43,8 @@ func (c *Localstream) Movie(id string) *MovieInfo {
 }
 
 func (c *Localstream) Movies() []*MovieInfo {
+	c.moviesMu.Lock()
+	defer c.moviesMu.Unlock()
 	dur := time.Now().Sub(c.moviesLastSynced)
 	if dur > 5*time.Minute {
 		c.moviesLastSynced = time.Now()
@@ -72,20 +76,14 @@ func (c *Localstream) Movies() []*MovieInfo {
 					if m.BackdropImageUrl != "" {
 						mi.BackdropImageUrl = c.baseAddress + m.BackdropImageUrl
 					}
-					// if m.MediumImageUrl != "" {
-					// 	go func(movieInfo *MovieInfo) {
-					// 		i, err := loadImage(fmt.Sprintf("%s%s", c.baseAddress, m.MediumImageUrl))
-					// 		if err != nil {
-					// 			fmt.Println("error loading image:", err)
-					// 		} else {
-					// 			movieInfo.Image = i
-					// 		}
-					// 	}(&mi)
-					// }
 					newMovies = append(newMovies, &mi)
 				}
+				newLookup := c.buildMoviesLookup(newMovies)
+
+				c.moviesMu.Lock()
 				c.cachedMovies = newMovies
-				c.reloadMoviesLookup()
+				c.cachedMoviesLookup = newLookup
+				c.moviesMu.Unlock()
 			}
 		}()
 	}
@@ -93,12 +91,12 @@ func (c *Localstream) Movies() []*MovieInfo {
 	return c.cachedMovies
 }
 
-func (c *Localstream) reloadMoviesLookup() {
-	newLookup := make(map[string]*MovieInfo, len(c.cachedMovies))
-	for _, m := range c.cachedMovies {
+func (c *Localstream) buildMoviesLookup(input []*MovieInfo) map[string]*MovieInfo {
+	newLookup := make(map[string]*MovieInfo, len(input))
+	for _, m := range input {
 		newLookup[m.ID] = m
 	}
-	c.cachedMoviesLookup = newLookup
+	return newLookup
 }
 
 // GET /api/v1/movies/list
