@@ -15,7 +15,7 @@ require (
 	github.com/gogpu/naga v0.22.7 // indirect
 	github.com/gogpu/wgpu v0.35.6 // indirect
 	github.com/jezek/xgb v1.3.1 // indirect
-	github.com/loissascha/goi v1.9.1 // indirect
+	github.com/loissascha/goi v1.10.0 // indirect
 	github.com/srwiley/oksvg v0.1.0 // indirect
 	github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592 // indirect
 	golang.org/x/image v0.41.0 // indirect
