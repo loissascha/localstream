@@ -18,7 +18,7 @@ func (a *App) drawShows(u *goi.UI) {
 	}
 	surface := u.Theme.Surface
 	u.Theme.Surface = u.Theme.Background
-	u.GridView("elements_grid", items, &a.selectedElement, u.AvailableHeight(), goi.CollectionOptions{
+	result := u.GridView("elements_grid", items, &a.selectedElement, u.AvailableHeight(), goi.CollectionOptions{
 		MinCellWidth: 250,
 		Style: goi.ListStyle{
 			HoverBackground: goi.Solid(surface),
@@ -33,4 +33,11 @@ func (a *App) drawShows(u *goi.UI) {
 		},
 	})
 	u.Theme.Surface = surface
+
+	if result.Activated != "" {
+		fmt.Println("result.Activated", result.Activated, a.selectedElement.IDs)
+	}
+	if result.Changed {
+		fmt.Println("result.Changed")
+	}
 }
