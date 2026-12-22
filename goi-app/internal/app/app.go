@@ -39,3 +39,7 @@ func (a *App) Draw(ui *goi.UI) {
 		return
 	}
 }
+
+func (a *App) drawTopMenu(ui *goi.UI) {
+
+}
