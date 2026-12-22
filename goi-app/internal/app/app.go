@@ -75,9 +75,10 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 	u := ui.Split(goi.Flex(1), goi.Fixed(600), goi.Flex(1))
 	ui.Theme.Gap = prev
 
-	s := u[0].Split(goi.Dynamic(), goi.Dynamic())
-	s[0].Icon(assets.LogoIcon, 32)
-	s[1].Label("ocalstream")
+	u[0].IconLabel(assets.LogoIcon, "ocalstream", goi.LabelStyle{
+		IconSize: 32,
+		IconGap:  2,
+	})
 
 	u[1].Box(goi.BoxStyle{
 		ContentWidth:    600,
