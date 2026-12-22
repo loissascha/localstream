@@ -99,17 +99,11 @@ func (a *App) update() {
 
 		// home
 		switch a.menuSelected {
-		case 0:
+		case 0: // home
 			fmt.Println("Home loading")
-			a.page = PageMainArea
-		case 1:
-			a.page = PageMainArea
-		case 2:
-			a.page = PageMainArea
-		case 3:
-			a.page = PageMainArea
-		case int(PageShowDetails):
-			a.page = PageShowDetails
+		case 1: // shows
+		case 2: // movies
+		case 3: // collections
 		}
 
 		a.lastMenuSelected = a.menuSelected
@@ -119,19 +113,4 @@ func (a *App) update() {
 func (a *App) Run(ui *goi.UI) {
 	a.update()
 	a.draw(ui)
-}
-
-func (a *App) drawMainAreaContent(ui *goi.UI) {
-	switch a.menuSelected {
-	case 0:
-		ui.Label("Home")
-		a.drawShows(ui)
-	case 1:
-		ui.Label("Shows")
-		a.drawShows(ui)
-	case 2:
-		ui.Label("Movies")
-	case 3:
-		ui.Label("Collections")
-	}
 }
