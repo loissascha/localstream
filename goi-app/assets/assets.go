@@ -1,0 +1,20 @@
+package assets
+
+import (
+	_ "embed"
+
+	"github.com/loissascha/goi"
+)
+
+//go:embed Logo.svg
+var logoSVG []byte
+
+var LogoIcon = mustIcon(logoSVG)
+
+func mustIcon(data []byte) *goi.Icon {
+	icon, err := goi.NewSVGIcon(data)
+	if err != nil {
+		panic(err)
+	}
+	return icon
+}
