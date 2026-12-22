@@ -3,6 +3,7 @@ package config
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"time"
 	"uuid"
 
@@ -42,8 +43,21 @@ func LoadConfig() (*Config, error) {
 	return &c, nil
 }
 
-func (c *Config) Servers() map[uuid.UUID]Server {
-	return c.servers
+func (c *Config) Servers() []Server {
+	s := make([]Server, 0, len(c.servers))
+	for _, cs := range c.servers {
+		s = append(s, cs)
+	}
+	slices.SortFunc(s, func(a Server, b Server) int {
+		if a.ID.String() < b.ID.String() {
+			return -1
+		}
+		if a.ID.String() > b.ID.String() {
+			return 1
+		}
+		return 0
+	})
+	return s
 }
 
 func (c *Config) SaveServers() error {
