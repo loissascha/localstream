@@ -23,7 +23,7 @@ type ShowListResponse struct {
 	Shows []ShowInfo `json:"shows"`
 }
 
-func (c *Localstream) Shows() []ShowInfo {
+func (c *Localstream) Shows() []*ShowInfo {
 	dur := time.Now().Sub(c.showsLastLoaded)
 	if dur > 5*time.Minute {
 		c.showsLastLoaded = time.Now()
@@ -32,7 +32,7 @@ func (c *Localstream) Shows() []ShowInfo {
 			if err != nil {
 				fmt.Println("err:", err)
 			} else {
-				newShows := []ShowInfo{}
+				newShows := []*ShowInfo{}
 				for _, s := range resp.Shows {
 					si := ShowInfo{
 						ID:          s.ID,
@@ -43,14 +43,16 @@ func (c *Localstream) Shows() []ShowInfo {
 						CreatedAt:   s.CreatedAt,
 					}
 					if s.MediumImageUrl != "" {
-						i, err := loadImage(fmt.Sprintf("%s%s", c.baseAddress, s.MediumImageUrl))
-						if err != nil {
-							fmt.Println("error loading image:", err)
-						} else {
-							si.Image = i
-						}
+						go func(showInfo *ShowInfo) {
+							i, err := loadImage(fmt.Sprintf("%s%s", c.baseAddress, s.MediumImageUrl))
+							if err != nil {
+								fmt.Println("error loading image:", err)
+							} else {
+								showInfo.Image = i
+							}
+						}(&si)
 					}
-					newShows = append(newShows, si)
+					newShows = append(newShows, &si)
 				}
 				c.cachedShows = newShows
 			}
