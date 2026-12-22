@@ -31,7 +31,6 @@ func (a *App) drawServerSelection(ui *goi.UI) {
 						if err != nil {
 							fmt.Println("err:", err)
 						}
-						a.page = PageProfileSelection
 					}
 				}
 			})

@@ -14,10 +14,8 @@ import (
 type page int
 
 const (
-	PageServerSelection  page = 0
-	PageProfileSelection page = 5
-	PageMainArea         page = 10
-	PageShowDetails      page = 20
+	PageMainArea    page = 10
+	PageShowDetails page = 20
 )
 
 type App struct {
@@ -39,32 +37,12 @@ type App struct {
 func NewApp(c *config.Config) *App {
 	return &App{
 		config:           c,
+		page:             PageMainArea,
 		lastMenuSelected: -1,
 	}
 }
 
-func (a *App) Draw(ui *goi.UI) {
-	activeServer := a.config.ActiveServer()
-
-	// draw server selection
-	if activeServer == nil || a.page == PageServerSelection {
-		a.page = PageServerSelection
-		a.lclient = nil
-		a.drawServerSelection(ui)
-		return
-	}
-
-	// if no localstream client created yet -> create it
-	if a.lclient == nil {
-		a.lclient = localstream.NewLocalstream(activeServer.Address)
-	}
-
-	// if no profile selected
-	if a.selectedProfile == nil || a.page == PageProfileSelection {
-		a.drawServerProfileSelection(ui)
-		return
-	}
-
+func (a *App) update() {
 	// login
 	if !a.lclient.LoggedIn() {
 		err := a.lclient.Login(a.selectedProfile.Username)
@@ -85,12 +63,40 @@ func (a *App) Draw(ui *goi.UI) {
 
 		a.lastMenuSelected = a.menuSelected
 	}
-
-	a.drawTopMenu(ui)
-	a.drawContent(ui)
 }
 
-func (a *App) drawContent(ui *goi.UI) {
+func (a *App) Draw(ui *goi.UI) {
+	activeServer := a.config.ActiveServer()
+
+	// draw server selection
+	if activeServer == nil {
+		a.lclient = nil
+		a.drawServerSelection(ui)
+		return
+	}
+
+	// if no localstream client created yet -> create it
+	if a.lclient == nil {
+		a.lclient = localstream.NewLocalstream(activeServer.Address)
+	}
+
+	// if no profile selected
+	if a.selectedProfile == nil {
+		a.drawServerProfileSelection(ui)
+		return
+	}
+
+	a.update()
+
+	a.drawTopMenu(ui)
+
+	switch a.page {
+	case PageMainArea:
+		a.drawMainAreaContent(ui)
+	}
+}
+
+func (a *App) drawMainAreaContent(ui *goi.UI) {
 	switch a.menuSelected {
 	case 0:
 		ui.Label("Home")
