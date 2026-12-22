@@ -1,15 +1,14 @@
 package app
 
 import (
-	"context"
-	"uuid"
-
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/config"
+	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
 type App struct {
-	config *config.Config
+	config  *config.Config
+	lclient *localstream.Client
 	serverSelection
 }
 
@@ -28,9 +27,11 @@ func (a *App) Draw(ui *goi.UI) {
 		return
 	}
 
-	ui.Label("Server is not nil")
-	if ui.Button("change_server", "Change Server") {
-		a.config.SetActiveServer(context.Background(), uuid.Nil())
+	// if no localstream client created yet -> create it
+	if a.lclient == nil {
+		a.lclient = localstream.NewClient(activeServer.Address)
 	}
 
+	// if no profile selected
+	a.drawServerProfileSelection(ui)
 }
