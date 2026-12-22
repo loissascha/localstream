@@ -76,7 +76,7 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 	ui.Theme.Gap = prev
 
 	u[0].IconLabel(assets.LogoIcon, "ocalstream", goi.LabelStyle{
-		IconSize: 32,
+		IconSize: 48,
 		IconGap:  2,
 	})
 
