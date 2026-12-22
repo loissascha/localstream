@@ -6,6 +6,11 @@ import (
 	"github.com/loissascha/goi"
 )
 
+const (
+	ELEMENTS_GRID_MIN_CELL_WIDTH = 250
+	ELEMENTS_GRID_ROW_HEIGHT     = 500
+)
+
 func (a *App) drawShows(u *goi.UI) {
 	shows := a.lclient.Shows()
 	items := []goi.CollectionItem{}
@@ -18,12 +23,12 @@ func (a *App) drawShows(u *goi.UI) {
 	}
 	surface := u.Theme.Surface
 	u.Theme.Surface = u.Theme.Background
-	result := u.GridView("elements_grid", items, &a.selectedShowElement, u.AvailableHeight(), goi.CollectionOptions{
+	result := u.GridView("show_elements_grid", items, &a.selectedShowElement, u.AvailableHeight(), goi.CollectionOptions{
 		ActivateOnSingleClick: true,
-		MinCellWidth:          250,
+		MinCellWidth:          ELEMENTS_GRID_MIN_CELL_WIDTH,
 		Style: goi.ListStyle{
 			HoverBackground: goi.Solid(surface),
-			RowHeight:       500,
+			RowHeight:       ELEMENTS_GRID_ROW_HEIGHT,
 		},
 		Layout: func(u *goi.UI, cc goi.CollectionCell) {
 			u.Theme.Gap = 0
