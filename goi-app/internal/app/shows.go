@@ -1,8 +1,6 @@
 package app
 
 import (
-	"fmt"
-
 	"github.com/loissascha/goi"
 )
 
@@ -13,12 +11,11 @@ const (
 
 func (a *App) drawShows(u *goi.UI) {
 	shows := a.lclient.Shows()
-	items := []goi.CollectionItem{}
+	items := make([]goi.CollectionItem, 0, len(shows))
 	for _, show := range shows {
 		items = append(items, goi.CollectionItem{
-			ID:        show.ID,
-			Label:     show.Name,
-			Thumbnail: show.Image,
+			ID:    show.ID,
+			Label: show.Name,
 		})
 	}
 	surface := u.Theme.Surface
@@ -39,7 +36,7 @@ func (a *App) drawShows(u *goi.UI) {
 				image := a.getCachedWebImage(show.MediumImageUrl)
 				u.Image(image, 400, goi.ImageContain)
 			}
-			u.Label(fmt.Sprintf("%s", cc.Item.Label), goi.LabelStyle{
+			u.Label(cc.Item.Label, goi.LabelStyle{
 				Align: goi.AlignCenter,
 			})
 		},

@@ -1,19 +1,16 @@
 package app
 
 import (
-	"fmt"
-
 	"github.com/loissascha/goi"
 )
 
 func (a *App) drawMovies(u *goi.UI) {
 	movies := a.lclient.Movies()
-	items := []goi.CollectionItem{}
+	items := make([]goi.CollectionItem, 0, len(movies))
 	for _, movie := range movies {
 		items = append(items, goi.CollectionItem{
-			ID:        movie.ID,
-			Label:     movie.Name,
-			Thumbnail: movie.Image,
+			ID:    movie.ID,
+			Label: movie.Name,
 		})
 	}
 	surface := u.Theme.Surface
@@ -30,7 +27,7 @@ func (a *App) drawMovies(u *goi.UI) {
 		Layout: func(u *goi.UI, cc goi.CollectionCell) {
 			u.Theme.Gap = 0
 			u.Image(cc.Item.Thumbnail, 400, goi.ImageContain)
-			u.Label(fmt.Sprintf("%s", cc.Item.Label), goi.LabelStyle{
+			u.Label(cc.Item.Label, goi.LabelStyle{
 				Align: goi.AlignCenter,
 			})
 		},
@@ -44,11 +41,9 @@ func (a *App) drawMovies(u *goi.UI) {
 }
 
 func (a *App) openMovieID(id string) {
-	movies := a.lclient.Movies()
-	for _, movie := range movies {
-		if movie.ID == id {
-			a.openMovie = movie
-			a.page = PageMovieDetails
-		}
+	movie := a.lclient.Movie(id)
+	if movie != nil {
+		a.openMovie = movie
+		a.page = PageMovieDetails
 	}
 }
