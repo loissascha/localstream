@@ -39,6 +39,16 @@ func (a *App) drawMovies(u *goi.UI) {
 	u.Theme.FocusIndicator = focus
 
 	if result.Activated != "" {
-		// a.openShowID(result.Activated)
+		a.openMovieID(result.Activated)
+	}
+}
+
+func (a *App) openMovieID(id string) {
+	movies := a.lclient.Movies()
+	for _, movie := range movies {
+		if movie.ID == id {
+			a.openMovie = movie
+			a.page = PageMovieDetails
+		}
 	}
 }

@@ -13,7 +13,7 @@ type page int
 const (
 	PageMainArea     page = 10
 	PageShowDetails  page = 20
-	PageMovieDetails page = 20
+	PageMovieDetails page = 30
 )
 
 type App struct {
@@ -31,7 +31,8 @@ type App struct {
 	menuSelected     int
 
 	// open elements on detail pages
-	openShow *localstream.ShowInfo
+	openShow  *localstream.ShowInfo
+	openMovie *localstream.MovieInfo
 
 	// selected elements
 	selectedShowElement  goi.Selection
@@ -66,6 +67,8 @@ func (a *App) draw(ui *goi.UI) {
 		a.drawMainAreaContent(ui)
 	case PageShowDetails:
 		ui.Label(fmt.Sprintf("%s", a.openShow.Name))
+	case PageMovieDetails:
+		ui.Label(fmt.Sprintf("%s", a.openMovie.Name))
 	}
 }
 
