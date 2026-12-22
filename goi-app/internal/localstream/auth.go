@@ -14,6 +14,23 @@ type LoginRequest struct {
 	Username string `json:"username"`
 }
 
+func (c *Localstream) LoggedIn() bool {
+	return c.loggedIn
+}
+
+func (c *Localstream) Login(username string) error {
+	err := c.loadToken(LoginRequest{
+		Username: username,
+	})
+	if err != nil {
+		return err
+	}
+	c.loggedIn = true
+	c.loggedInUsername = username
+	fmt.Println("login success, welcome:", username)
+	return nil
+}
+
 // POST /api/auth/login
 func (c *Localstream) loadToken(request LoginRequest) error {
 	body, err := json.Marshal(request)

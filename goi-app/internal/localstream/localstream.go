@@ -9,7 +9,10 @@ type Localstream struct {
 	client         *http.Client
 	baseAddress    string
 	cachedProfiles []ProfileResponse
-	token          string
+
+	loggedIn         bool
+	loggedInUsername string
+	token            string
 }
 
 func NewLocalstream(baseAddress string) *Localstream {

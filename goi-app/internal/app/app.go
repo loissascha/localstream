@@ -46,6 +46,13 @@ func (a *App) Draw(ui *goi.UI) {
 		return
 	}
 
+	if !a.lclient.LoggedIn() {
+		err := a.lclient.Login(a.selectedProfile.Username)
+		if err != nil {
+			panic(err)
+		}
+	}
+
 	// when menu changes -> load data
 	if a.lastMenuSelected != a.menuSelected {
 		fmt.Println("menu changed to", a.menuSelected)
