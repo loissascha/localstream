@@ -1,6 +1,9 @@
 package app
 
 import (
+	"context"
+	"uuid"
+
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 )
@@ -22,8 +25,12 @@ func (a *App) Draw(ui *goi.UI) {
 	// draw server selection
 	if activeServer == nil {
 		a.drawServerSelection(ui)
+		return
 	}
 
 	ui.Label("Server is not nil")
+	if ui.Button("change_server", "Change Server") {
+		a.config.SetActiveServer(context.Background(), uuid.Nil())
+	}
 
 }

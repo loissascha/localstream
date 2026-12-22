@@ -11,9 +11,10 @@ import (
 )
 
 type serverSelection struct {
-	addingNewServer        bool
-	addingNewServerAddress string
-	addingNewServerError   string
+	addingNewServer           bool
+	addingNewServerProcessing bool
+	addingNewServerAddress    string
+	addingNewServerError      string
 }
 
 func (a *App) drawServerSelection(ui *goi.UI) {
@@ -32,9 +33,22 @@ func (a *App) drawServerSelection(ui *goi.UI) {
 
 	if a.addingNewServer {
 		ui.GroupBox("Add New Server", func(u *goi.UI) {
+
 			u.TextField("new_server_address", "http://ip:port/", &a.addingNewServerAddress)
-			if u.Button("add_server", "+ Add") {
-				a.addServerButtonPressed()
+
+			cols := u.Columns(2)
+
+			addLabel := "+ Add"
+			if a.addingNewServerProcessing {
+				addLabel = "Please wait..."
+			}
+			if cols[0].Button("add_server", addLabel) {
+				if !a.addingNewServerProcessing {
+					a.addServerButtonPressed()
+				}
+			}
+			if cols[1].Button("cancel_add_server", "Cancel") {
+				a.addingNewServer = false
 			}
 
 			if a.addingNewServerError != "" {
@@ -53,6 +67,10 @@ func (a *App) drawServerSelection(ui *goi.UI) {
 }
 
 func (a *App) addServerButtonPressed() {
+	a.addingNewServerProcessing = true
+	defer func() {
+		a.addingNewServerProcessing = false
+	}()
 	err := validateNewServerAddress(a.addingNewServerAddress)
 	if err != nil {
 		a.addingNewServerError = err.Error()
