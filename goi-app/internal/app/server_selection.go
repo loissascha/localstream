@@ -3,9 +3,11 @@ package app
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
 type serverSelection struct {
@@ -48,4 +50,41 @@ func (a *App) drawServerSelection(ui *goi.UI) {
 	}
 	return
 
+}
+
+func (a *App) addServerButtonPressed() {
+	err := validateNewServerAddress(a.addingNewServerAddress)
+	if err != nil {
+		a.addingNewServerError = err.Error()
+		return
+	}
+	a.addingNewServerError = ""
+	a.addingNewServerAddress = strings.TrimRight(a.addingNewServerAddress, "/")
+
+	l := localstream.NewClient(a.addingNewServerAddress)
+	err = l.Health()
+	if err != nil {
+		a.addingNewServerError = err.Error()
+		return
+	}
+	a.addingNewServerError = ""
+
+	ctx, _ := context.WithTimeout(context.Background(), 5*time.Second)
+	err = a.config.AddServer(ctx, a.addingNewServerAddress)
+	if err != nil {
+		a.addingNewServerError = err.Error()
+		return
+	}
+}
+
+func validateNewServerAddress(a string) error {
+	a = strings.TrimSpace(a)
+	if a == "" {
+		return fmt.Errorf("Address empty")
+	}
+	if !strings.HasPrefix(a, "http://") && !strings.HasPrefix(a, "https://") {
+		return fmt.Errorf("Missing prefix 'http://' or 'https://'")
+	}
+
+	return nil
 }
