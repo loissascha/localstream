@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
@@ -12,12 +14,14 @@ type App struct {
 	serverSelection
 	profileSelection
 
-	menuSelected int
+	lastMenuSelected int
+	menuSelected     int
 }
 
 func NewApp(c *config.Config) *App {
 	return &App{
-		config: c,
+		config:           c,
+		lastMenuSelected: -1,
 	}
 }
 
@@ -41,7 +45,27 @@ func (a *App) Draw(ui *goi.UI) {
 		return
 	}
 
+	// when menu changes -> load data
+	if a.lastMenuSelected != a.menuSelected {
+		fmt.Println("menu changed to", a.menuSelected)
+		a.lastMenuSelected = a.menuSelected
+	}
+
 	a.drawTopMenu(ui)
+	a.drawContent(ui)
+}
+
+func (a *App) drawContent(ui *goi.UI) {
+	switch a.menuSelected {
+	case 0:
+		ui.Label("Home")
+	case 1:
+		ui.Label("Shows")
+	case 2:
+		ui.Label("Movies")
+	case 3:
+		ui.Label("Collections")
+	}
 }
 
 func (a *App) drawTopMenu(ui *goi.UI) {
