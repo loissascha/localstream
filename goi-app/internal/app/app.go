@@ -36,5 +36,6 @@ func (a *App) Draw(ui *goi.UI) {
 	// if no profile selected
 	if a.selectedProfile == nil {
 		a.drawServerProfileSelection(ui)
+		return
 	}
 }
