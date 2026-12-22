@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/assets"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
@@ -73,7 +74,11 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 	ui.Theme.Gap = 35
 	u := ui.Split(goi.Flex(1), goi.Fixed(600), goi.Flex(1))
 	ui.Theme.Gap = prev
-	u[0].Label("Logo")
+
+	s := u[0].Split(goi.Dynamic(), goi.Dynamic())
+	s[0].Icon(assets.LogoIcon, 32)
+	s[1].Label("ocalstream")
+
 	u[1].Box(goi.BoxStyle{
 		ContentWidth:    600,
 		HorizontalAlign: goi.AlignCenter,
