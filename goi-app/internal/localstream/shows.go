@@ -29,16 +29,50 @@ func (c *Localstream) Shows() []ShowInfo {
 		c.showsLastLoaded = time.Now()
 		go func() {
 			resp, err := c.loadShows()
-			// TODO: per image load image
 			if err != nil {
 				fmt.Println("err:", err)
 			} else {
-				c.cachedShows = resp.Shows
+				newShows := []ShowInfo{}
+				for _, s := range resp.Shows {
+					si := ShowInfo{
+						ID:          s.ID,
+						Name:        s.Name,
+						Year:        s.Year,
+						FetchSource: s.FetchSource,
+						Description: s.Description,
+						CreatedAt:   s.CreatedAt,
+					}
+					if s.MediumImageUrl != "" {
+						i, err := loadImage(fmt.Sprintf("%s%s", c.baseAddress, s.MediumImageUrl))
+						if err != nil {
+							fmt.Println("error loading image:", err)
+						} else {
+							si.Image = i
+						}
+					}
+					newShows = append(newShows, si)
+				}
+				c.cachedShows = newShows
 			}
 		}()
 	}
 
 	return c.cachedShows
+}
+
+func loadImage(url string) (image.Image, error) {
+	resp, err := http.Get(url)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status: %s", resp.Status)
+	}
+
+	img, _, err := image.Decode(resp.Body)
+	return img, err
 }
 
 // GET /api/shows

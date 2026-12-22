@@ -19,11 +19,14 @@ func (a *App) drawShows(u *goi.UI) {
 	surface := u.Theme.Surface
 	u.Theme.Surface = u.Theme.Background
 	u.GridView("elements_grid", items, &a.selectedElement, u.AvailableHeight(), goi.CollectionOptions{
+		MinCellWidth: 250,
 		Style: goi.ListStyle{
 			HoverBackground: goi.Solid(surface),
+			RowHeight:       500,
 		},
 		Layout: func(u *goi.UI, cc goi.CollectionCell) {
-			u.Image(cc.Item.Thumbnail, 50, goi.ImageCover)
+			u.Theme.Gap = 0
+			u.Image(cc.Item.Thumbnail, 400, goi.ImageContain)
 			u.Label(fmt.Sprintf("ID: %s", cc.Item.ID))
 			u.Label(fmt.Sprintf("%s", cc.Item.Label))
 		},
