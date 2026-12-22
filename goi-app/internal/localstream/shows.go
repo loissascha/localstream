@@ -33,7 +33,7 @@ func (c *Localstream) Show(id string) *ShowInfo {
 	return s
 }
 
-func (c *Localstream) Shows() []*ShowInfo {
+func (c *Localstream) Shows() ([]*ShowInfo, uint64) {
 	c.showsMu.Lock()
 	defer c.showsMu.Unlock()
 	dur := time.Now().Sub(c.showsLastSynced)
@@ -64,11 +64,12 @@ func (c *Localstream) Shows() []*ShowInfo {
 				c.showsMu.Lock()
 				c.cachedShows = newShows
 				c.cachedShowsLookup = newLookup
+				c.showsRevision++
 				c.showsMu.Unlock()
 			}
 		}()
 	}
-	return c.cachedShows
+	return c.cachedShows, c.showsRevision
 }
 
 func (c *Localstream) buildShowsLookup(input []*ShowInfo) map[string]*ShowInfo {

@@ -42,7 +42,7 @@ func (c *Localstream) Movie(id string) *MovieInfo {
 	return m
 }
 
-func (c *Localstream) Movies() []*MovieInfo {
+func (c *Localstream) Movies() ([]*MovieInfo, uint64) {
 	c.moviesMu.Lock()
 	defer c.moviesMu.Unlock()
 	dur := time.Now().Sub(c.moviesLastSynced)
@@ -83,12 +83,13 @@ func (c *Localstream) Movies() []*MovieInfo {
 				c.moviesMu.Lock()
 				c.cachedMovies = newMovies
 				c.cachedMoviesLookup = newLookup
+				c.moviesRevision++
 				c.moviesMu.Unlock()
 			}
 		}()
 	}
 
-	return c.cachedMovies
+	return c.cachedMovies, c.moviesRevision
 }
 
 func (c *Localstream) buildMoviesLookup(input []*MovieInfo) map[string]*MovieInfo {

@@ -2,10 +2,10 @@ package app
 
 import (
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
-func (a *App) drawMovies(u *goi.UI) {
-	movies := a.lclient.Movies()
+func (a *App) buildMovieCollection(movies []*localstream.MovieInfo, revision uint64) {
 	items := make([]goi.CollectionItem, 0, len(movies))
 	for _, movie := range movies {
 		items = append(items, goi.CollectionItem{
@@ -13,11 +13,21 @@ func (a *App) drawMovies(u *goi.UI) {
 			Label: movie.Name,
 		})
 	}
+	a.movieCollection = items
+	a.movieCollectionRevision = revision
+}
+
+func (a *App) drawMovies(u *goi.UI) {
+	movies, revision := a.lclient.Movies()
+	if revision != a.movieCollectionRevision {
+		a.buildMovieCollection(movies, revision)
+	}
+
 	surface := u.Theme.Surface
 	focus := u.Theme.FocusIndicator
 	u.Theme.Surface = u.Theme.Background
 	u.Theme.FocusIndicator = goi.FocusNone
-	result := u.GridView("movie_elements_grid", items, &a.selectedMovieElement, u.AvailableHeight(), goi.CollectionOptions{
+	result := u.GridView("movie_elements_grid", a.movieCollection, &a.selectedMovieElement, u.AvailableHeight(), goi.CollectionOptions{
 		ActivateOnSingleClick: true,
 		MinCellWidth:          ELEMENTS_GRID_MIN_CELL_WIDTH,
 		Style: goi.ListStyle{

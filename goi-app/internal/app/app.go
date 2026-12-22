@@ -33,6 +33,12 @@ type App struct {
 	lastMenuSelected int
 	menuSelected     int
 
+	// collections for grid views
+	movieCollection         []goi.CollectionItem
+	movieCollectionRevision uint64
+	showCollection          []goi.CollectionItem
+	showCollectionRevision  uint64
+
 	// open elements on detail pages
 	openShow  *localstream.ShowInfo
 	openMovie *localstream.MovieInfo
@@ -47,6 +53,8 @@ func NewApp(c *config.Config) *App {
 		config:           c,
 		page:             PageMainArea,
 		lastMenuSelected: -1,
+		movieCollection:  []goi.CollectionItem{},
+		showCollection:   []goi.CollectionItem{},
 		imageCache: imageCache{
 			cache: map[string]image.Image{},
 		},

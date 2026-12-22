@@ -14,11 +14,13 @@ type Localstream struct {
 
 	showsLastSynced   time.Time
 	showsMu           sync.RWMutex
+	showsRevision     uint64
 	cachedShows       []*ShowInfo
 	cachedShowsLookup map[string]*ShowInfo
 
 	moviesLastSynced   time.Time
 	moviesMu           sync.RWMutex
+	moviesRevision     uint64
 	cachedMovies       []*MovieInfo
 	cachedMoviesLookup map[string]*MovieInfo
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
 const (
@@ -9,8 +10,7 @@ const (
 	ELEMENTS_GRID_ROW_HEIGHT     = 500
 )
 
-func (a *App) drawShows(u *goi.UI) {
-	shows := a.lclient.Shows()
+func (a *App) buildShowsCollection(shows []*localstream.ShowInfo, revision uint64) {
 	items := make([]goi.CollectionItem, 0, len(shows))
 	for _, show := range shows {
 		items = append(items, goi.CollectionItem{
@@ -18,11 +18,21 @@ func (a *App) drawShows(u *goi.UI) {
 			Label: show.Name,
 		})
 	}
+	a.showCollection = items
+	a.showCollectionRevision = revision
+}
+
+func (a *App) drawShows(u *goi.UI) {
+	shows, revision := a.lclient.Shows()
+	if revision != a.showCollectionRevision {
+		a.buildShowsCollection(shows, revision)
+	}
+
 	surface := u.Theme.Surface
 	focus := u.Theme.FocusIndicator
 	u.Theme.Surface = u.Theme.Background
 	u.Theme.FocusIndicator = goi.FocusNone
-	result := u.GridView("show_elements_grid", items, &a.selectedShowElement, u.AvailableHeight(), goi.CollectionOptions{
+	result := u.GridView("show_elements_grid", a.showCollection, &a.selectedShowElement, u.AvailableHeight(), goi.CollectionOptions{
 		ActivateOnSingleClick: true,
 		MinCellWidth:          ELEMENTS_GRID_MIN_CELL_WIDTH,
 		Style: goi.ListStyle{
