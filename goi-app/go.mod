@@ -2,7 +2,7 @@ module github.com/loissascha/localstream/goi-app
 
 go 1.27.5
 
-require github.com/loissascha/goi v1.10.3
+require github.com/loissascha/goi v1.10.4
 
 require (
 	github.com/Zyko0/go-sdl3 v0.1.4 // indirect
