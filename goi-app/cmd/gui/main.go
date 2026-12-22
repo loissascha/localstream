@@ -14,9 +14,24 @@ func main() {
 
 	app := app.NewApp(config)
 
-	theme := goi.Light()
-	if goi.PrefersDark() {
-		theme = goi.Dark()
+	theme := goi.Dark()
+	theme.Background = goi.Color{
+		R: 29,
+		G: 29,
+		B: 29,
+		A: 255,
+	}
+	theme.Surface = goi.Color{
+		R: 43,
+		G: 43,
+		B: 43,
+		A: 255,
+	}
+	theme.Accent = goi.Color{
+		R: 13,
+		G: 222,
+		B: 114,
+		A: 255,
 	}
 
 	a := goi.NewApp(goi.AppOptions{
