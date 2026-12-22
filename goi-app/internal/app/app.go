@@ -33,8 +33,9 @@ type App struct {
 	// open elements on detail pages
 	openShow *localstream.ShowInfo
 
-	// selected show element
-	selectedShowElement goi.Selection
+	// selected elements
+	selectedShowElement  goi.Selection
+	selectedMovieElement goi.Selection
 }
 
 func NewApp(c *config.Config) *App {
