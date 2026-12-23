@@ -13,7 +13,8 @@ func main() {
 		panic(err)
 	}
 
-	app := app.NewApp(config)
+	nav := goi.NewRouter("/")
+	app := app.NewApp(config, nav)
 
 	theme := goi.Dark()
 	theme.Background = goi.Color{
@@ -51,6 +52,8 @@ func main() {
 		Height:   1200,
 		Icon:     assets.LogoImage,
 		Renderer: "auto",
+		Router:   nav,
+		OnDemand: true,
 	}, app.Run)
 
 	err = a.Run()

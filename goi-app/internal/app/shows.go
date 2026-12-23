@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
@@ -64,6 +66,6 @@ func (a *App) openShowID(id string) {
 	show := a.lclient.Show(id)
 	if show != nil {
 		a.openShow = show
-		a.page = PageShowDetails
+		a.router.Push(fmt.Sprintf("%s/%s", PathShows, id))
 	}
 }

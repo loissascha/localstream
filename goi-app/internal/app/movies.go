@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/loissascha/goi"
@@ -68,9 +69,8 @@ func (a *App) drawMovieDetails(u *goi.UI) {
 		if err != nil {
 			panic(err)
 		}
-		// player.Seek(0)
 		a.playingVideo = player
-		a.page = PageMoviePlayer
+		a.router.Push(fmt.Sprintf("%s/watch/%s", PathMovies, movie.ID))
 	}
 }
 
@@ -125,6 +125,6 @@ func (a *App) openMovieID(id string) {
 	movie := a.lclient.Movie(id)
 	if movie != nil {
 		a.openMovie = movie
-		a.page = PageMovieDetails
+		a.router.Push(fmt.Sprintf("%s/%s", PathMovies, id))
 	}
 }

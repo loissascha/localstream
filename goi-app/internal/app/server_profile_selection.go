@@ -31,6 +31,7 @@ func (a *App) drawServerProfileSelection(u *goi.UI) {
 				if u.Button(fmt.Sprintf("prfile_%d", p.ID), fmt.Sprintf("%s", p.Username), u.PrimaryButton()) {
 					a.selectedProfile = &p
 					a.config.SetActiveProfile(context.Background(), p.Username)
+					a.router.Push("/home")
 				}
 			}
 
