@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"uuid"
 
 	"github.com/loissascha/goi"
@@ -24,14 +25,16 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 		HorizontalAlign: goi.AlignCenter,
 		VerticalAlign:   goi.AlignBottom,
 	}, func(u *goi.UI) {
-		// switch a.page {
-		// case PageMainArea:
-		u.Tabs("main_menu_tabs", []string{"Home", "Shows", "Movies", "Collections"}, &a.menuSelected)
-		// default:
-		// 	if u.Button("main_menu_back", "Back") {
-		// 		a.page = PageMainArea
-		// 	}
-		// }
+		labels := []string{"Home", "Shows", "Movies", "Collections"}
+		paths := []string{PathHome, PathShows, PathMovies, PathCollections}
+
+		selected := slices.Index(paths, a.router.Path())
+		if selected < 0 {
+			selected = 0
+		}
+		if u.Tabs("main_menu_tabs", labels, &selected) {
+			a.router.Push(paths[selected])
+		}
 	})
 	u[2].Box(goi.BoxStyle{
 		FitContent:      true,

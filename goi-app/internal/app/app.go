@@ -29,10 +29,6 @@ type App struct {
 
 	imageCache *cache.ImageCache
 
-	// top menu selection
-	lastMenuSelected int
-	menuSelected     int
-
 	// collections for grid views
 	movieCollection         []goi.CollectionItem
 	movieCollectionRevision uint64
@@ -54,12 +50,11 @@ type App struct {
 func NewApp(c *config.Config, router *goi.Router) *App {
 	imageCache := cache.NewImageCache(3)
 	return &App{
-		config:           c,
-		router:           router,
-		lastMenuSelected: -1,
-		movieCollection:  []goi.CollectionItem{},
-		showCollection:   []goi.CollectionItem{},
-		imageCache:       imageCache,
+		config:          c,
+		router:          router,
+		movieCollection: []goi.CollectionItem{},
+		showCollection:  []goi.CollectionItem{},
+		imageCache:      imageCache,
 	}
 }
 
@@ -167,24 +162,6 @@ func (a *App) update() {
 		if err != nil {
 			panic(err)
 		}
-	}
-
-	// when menu changes -> load data
-	if a.lastMenuSelected != a.menuSelected {
-		fmt.Println("menu changed to", a.menuSelected)
-
-		switch a.menuSelected {
-		case 0: // home
-			a.router.Push("/home")
-		case 1: // shows
-			a.router.Push("/shows")
-		case 2: // movies
-			a.router.Push("/movies")
-		case 3: // collections
-			a.router.Push("/collections")
-		}
-
-		a.lastMenuSelected = a.menuSelected
 	}
 }
 
