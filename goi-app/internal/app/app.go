@@ -40,8 +40,8 @@ type App struct {
 	showCollectionRevision  uint64
 
 	// open elements on detail pages
-	openShow  *localstream.ShowInfo
-	openMovie *localstream.MovieInfo
+	// openShow  *localstream.ShowInfo
+	// openMovie *localstream.MovieInfo
 
 	// selected elements
 	selectedShowElement  goi.Selection
@@ -96,11 +96,25 @@ func (a *App) draw(u *goi.UI) {
 			u.Label("Collections")
 		})
 	default:
-		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawTopMenu(u)
-			u.Label(a.router.Path())
-			u.Label("Page not found")
-		})
+		if p, ok := a.router.Match(fmt.Sprintf("%s/watch/:id", PathMovies)); ok { // movie player
+			a.drawMoviePlayer(u, p["id"])
+		} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathMovies)); ok { // movie details
+			Padding(u, u.Theme.Padding, func(u *goi.UI) {
+				a.drawTopMenu(u)
+				a.drawMovieDetails(u, p["id"])
+			})
+		} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathShows)); ok { // show details
+			Padding(u, u.Theme.Padding, func(u *goi.UI) {
+				a.drawTopMenu(u)
+				u.Label(fmt.Sprintf("Show %s", p["id"]))
+			})
+		} else {
+			Padding(u, u.Theme.Padding, func(u *goi.UI) {
+				a.drawTopMenu(u)
+				u.Label(a.router.Path())
+				u.Label("Page not found")
+			})
+		}
 	}
 }
 

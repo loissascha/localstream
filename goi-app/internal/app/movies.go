@@ -9,8 +9,9 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
-func (a *App) drawMoviePlayer(u *goi.UI) {
-	if !a.openMovie.Playable {
+func (a *App) drawMoviePlayer(u *goi.UI, movieId string) {
+	movie := a.lclient.Movie(movieId)
+	if !movie.Playable {
 		u.Label("Movie not playable")
 		return
 	}
@@ -57,8 +58,8 @@ func (a *App) drawMoviePlayer(u *goi.UI) {
 	})
 }
 
-func (a *App) drawMovieDetails(u *goi.UI) {
-	movie := a.openMovie
+func (a *App) drawMovieDetails(u *goi.UI, movieId string) {
+	movie := a.lclient.Movie(movieId)
 	if movie == nil {
 		u.Label("Movie not found.")
 		return
@@ -124,7 +125,6 @@ func (a *App) drawMovies(u *goi.UI) {
 func (a *App) openMovieID(id string) {
 	movie := a.lclient.Movie(id)
 	if movie != nil {
-		a.openMovie = movie
 		a.router.Push(fmt.Sprintf("%s/%s", PathMovies, id))
 	}
 }

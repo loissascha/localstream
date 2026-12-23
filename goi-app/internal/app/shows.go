@@ -65,7 +65,6 @@ func (a *App) drawShows(u *goi.UI) {
 func (a *App) openShowID(id string) {
 	show := a.lclient.Show(id)
 	if show != nil {
-		a.openShow = show
 		a.router.Push(fmt.Sprintf("%s/%s", PathShows, id))
 	}
 }
