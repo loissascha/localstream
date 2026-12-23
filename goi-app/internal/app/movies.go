@@ -15,46 +15,184 @@ func (a *App) drawMoviePlayer(u *goi.UI, movieId string) {
 		u.Label("Movie not playable")
 		return
 	}
-	window := u.Window()
-	fullscreen := window.State().Fullscreen
+	a.drawVideoOverlay(u, a.playingVideo)
+}
 
-	video.Overlay(u, a.playingVideo, func(u *goi.UI) {
-		s := a.playingVideo.State()
-		toggle := func() {
-			if s.Playing {
-				a.playingVideo.Pause()
-			} else {
-				a.playingVideo.Play()
+type videoOverlayState struct {
+	activity uint64
+	hideAt   time.Time
+	volume   float32
+}
+
+func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player) {
+	overlay, _ := a.router.State().(*videoOverlayState)
+	if overlay == nil {
+		overlay = &videoOverlayState{volume: 1}
+		a.router.SetState(overlay)
+	}
+
+	video.Overlay(u, player, func(u *goi.UI) {
+		s := player.State()
+		window := u.Window()
+		fullscreen := window.State().Fullscreen
+		now := u.Now()
+		if overlay.activity != u.InputActivity() || overlay.hideAt.IsZero() || !s.Playing {
+			overlay.activity = u.InputActivity()
+			overlay.hideAt = now.Add(4 * time.Second)
+		}
+		if s.Ready && s.Playing && !s.Buffering && !s.Ended && s.Err == nil {
+			if !now.Before(overlay.hideAt) {
+				return
 			}
+			u.RequestRedrawAt(overlay.hideAt)
 		}
 
-		label := "Fullscreen"
-		if fullscreen {
-			label = "Exit Fullscreen"
+		clock := func(d time.Duration) string {
+			t := max(0, int(d.Seconds()))
+			if t >= 3600 {
+				return fmt.Sprintf("%d:%02d:%02d", t/3600, t/60%60, t%60)
+			}
+			return fmt.Sprintf("%d:%02d", t/60, t%60)
 		}
-		if u.Button("fullscreen_toggle_button", label) {
-			window.SetFullscreen(!fullscreen)
+		status := clock(s.Position) + " / " + clock(s.Duration)
+		switch {
+		case s.Err != nil:
+			status = s.Err.Error()
+		case s.Buffering:
+			status = "Buffering…"
+		case !s.Ready:
+			status = "Loading…"
+		case s.Duration <= 0:
+			status = clock(s.Position)
 		}
 
-		if u.KeyPressed('F') {
-			window.SetFullscreen(!fullscreen)
+		audio, subs := player.AudioTracks(), player.Subtitles()
+		compact := u.AvailableWidth() < 660
+		rows := 2
+		if compact {
+			rows++
 		}
-		if u.KeyPressed('K') || u.Shortcut(goi.ModNone, goi.KeySpace) {
-			toggle()
+		if len(audio) > 1 || len(subs) > 0 {
+			rows++
 		}
-		if u.Shortcut(goi.ModNone, goi.KeyEscape) {
+		u.Theme = goi.Dark()
+		u.Theme.Height, u.Theme.Gap = 36, 6
+		const padding = 12
+		height := float32(rows)*(u.Theme.Height+u.Theme.Gap) - u.Theme.Gap + 2*padding
+		u.Space(u.AvailableHeight() - height)
+		u.Panel(goi.PanelStyle{
+			Background: goi.LinearGradient(goi.Color{A: 155}, goi.Color{A: 235}),
+			Padding:    padding,
+		}, func(u *goi.UI) {
+			if len(audio) > 1 || len(subs) > 0 {
+				sound, captions := u, u
+				if len(audio) > 1 && len(subs) > 0 {
+					tracks := u.Columns(2)
+					sound, captions = tracks[0], tracks[1]
+				}
+				if len(audio) > 1 {
+					label, next := "Default", 0
+					for i, track := range audio {
+						if track.ID == s.AudioTrackID {
+							label, next = track.Label, (i+1)%len(audio)
+						}
+					}
+					if s.AudioTrackErr != nil {
+						label = "Unavailable"
+					}
+					if sound.Button("audio", "Audio: "+label, u.GhostButton()) {
+						player.SelectAudioTrack(audio[next].ID)
+					}
+				}
+				if len(subs) > 0 {
+					label, next := "Off", 0
+					for i, track := range subs {
+						if track.ID == s.SubtitleID {
+							label, next = track.Label, i+1
+						}
+					}
+					if s.SubtitleLoading {
+						label += "…"
+					} else if s.SubtitleErr != nil {
+						label = "Unavailable"
+					}
+					if captions.Button("subtitles", "Subtitles: "+label, u.GhostButton()) {
+						id := ""
+						if next < len(subs) {
+							id = subs[next].ID
+						}
+						player.SelectSubtitle(id)
+					}
+				}
+			}
+
+			if s.Duration > 0 && s.Err == nil {
+				timeline := u.Split(goi.Flex(1), goi.Fixed(158))
+				position := float32(s.Position.Seconds())
+				if timeline[0].Slider("seek", &position, 0, float32(s.Duration.Seconds())) {
+					player.Seek(time.Duration(float64(position) * float64(time.Second)))
+				}
+				timeline[1].Label(status, goi.LabelStyle{Align: goi.AlignCenter})
+			} else {
+				u.Label(status)
+			}
+
+			transport, volume := u, u
+			if !compact {
+				row := u.Split(goi.Fixed(270), goi.Flex(1))
+				transport, volume = row[0], row[1]
+			}
+			play := "Play"
+			if s.Ended {
+				play = "Replay"
+			} else if s.Playing {
+				play = "Pause"
+			}
+			buttons := transport.Columns(3)
+			if buttons[0].Button("back", "-10 s", u.GhostButton()) || u.KeyPressed('J') {
+				player.Seek(s.Position - 10*time.Second)
+			}
+			if buttons[1].Button("play", play, u.PrimaryButton()) || u.KeyPressed('K') || u.Shortcut(goi.ModNone, goi.KeySpace) {
+				if s.Playing && !s.Ended {
+					player.Pause()
+				} else {
+					player.Play()
+				}
+			}
+			if buttons[2].Button("forward", "+10 s", u.GhostButton()) || u.KeyPressed('L') {
+				player.Seek(s.Position + 10*time.Second)
+			}
+
+			mute, screen := "Mute", "Fullscreen"
+			if s.Volume > 0 {
+				overlay.volume = s.Volume
+			} else {
+				mute = "Unmute"
+			}
 			if fullscreen {
+				screen = "Exit fullscreen"
+			}
+			controls := volume.Split(goi.Fixed(86), goi.Flex(1), goi.Fixed(134))
+			if controls[0].Button("mute", mute, u.GhostButton()) {
+				if s.Volume > 0 {
+					player.SetVolume(0)
+				} else {
+					player.SetVolume(overlay.volume)
+				}
+			}
+			if controls[1].Slider("volume", &s.Volume, 0, 1) {
+				player.SetVolume(s.Volume)
+			}
+			if u.State("seek").Pressed || u.State("volume").Pressed {
+				overlay.hideAt = now.Add(4 * time.Second)
+			}
+			if controls[2].Button("fullscreen_toggle_button", screen, u.GhostButton()) || u.KeyPressed('F') {
+				window.SetFullscreen(!fullscreen)
+			}
+			if fullscreen && u.Shortcut(goi.ModNone, goi.KeyEscape) {
 				window.SetFullscreen(false)
 			}
-		}
-		if u.KeyPressed('J') {
-			a.playingVideo.Seek(s.Position - 10*time.Second)
-		}
-		if u.KeyPressed('L') {
-			a.playingVideo.Seek(s.Position + 10*time.Second)
-		}
-
-		// video.Controls(u, "player_ontrol", a.playingVideo)
+		})
 	})
 }
 
