@@ -2,11 +2,18 @@ package app
 
 import (
 	"github.com/loissascha/goi"
+	"github.com/loissascha/goi/video"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
 func (a *App) drawMoviePlayer(u *goi.UI) {
 	u.Label("player")
+	if !a.openMovie.Playable {
+		u.Label("Movie not playable")
+		return
+	}
+	video.Controls(u, "player_ontrol", a.playingVideo)
+	video.View(u, a.playingVideo, u.AvailableHeight())
 }
 
 func (a *App) drawMovieDetails(u *goi.UI) {
@@ -16,6 +23,13 @@ func (a *App) drawMovieDetails(u *goi.UI) {
 		return
 	}
 	if u.Button("play_movie", "Player", u.PrimaryButton()) {
+		url := a.lclient.GetMoviePlaybackUrl(movie.ID)
+		player, err := video.Open(url)
+		if err != nil {
+			panic(err)
+		}
+		// player.Seek(0)
+		a.playingVideo = player
 		a.page = PageMoviePlayer
 	}
 }

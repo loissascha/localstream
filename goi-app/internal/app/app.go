@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/goi/video"
 	"github.com/loissascha/localstream/goi-app/internal/cache"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
@@ -49,6 +50,9 @@ type App struct {
 	// selected elements
 	selectedShowElement  goi.Selection
 	selectedMovieElement goi.Selection
+
+	// video playback
+	playingVideo *video.Player
 }
 
 func NewApp(c *config.Config) *App {

@@ -32,6 +32,10 @@ type MovieInfo struct {
 	BackdropImage    image.Image `json:"-"`
 }
 
+func (c *Localstream) GetMoviePlaybackUrl(id string) string {
+	return fmt.Sprintf("%s/api/movies/stream?id=%s&token=%s", c.baseAddress, id, c.token)
+}
+
 func (c *Localstream) Movie(id string) *MovieInfo {
 	c.moviesMu.RLock()
 	defer c.moviesMu.RUnlock()
