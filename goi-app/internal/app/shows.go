@@ -43,7 +43,7 @@ func (a *App) drawShows(u *goi.UI) {
 			u.Theme.Gap = 0
 			show := a.lclient.Show(cc.Item.ID)
 			if show != nil {
-				image := a.getCachedWebImage(show.MediumImageUrl)
+				image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
 				u.Image(image, 400, goi.ImageContain)
 			}
 			u.Label(cc.Item.Label, goi.LabelStyle{

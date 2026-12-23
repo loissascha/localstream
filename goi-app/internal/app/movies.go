@@ -38,7 +38,7 @@ func (a *App) drawMovies(u *goi.UI) {
 			u.Theme.Gap = 0
 			movie := a.lclient.Movie(cc.Item.ID)
 			if movie != nil {
-				image := a.getCachedWebImage(movie.MediumImageUrl)
+				image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
 				u.Image(image, 400, goi.ImageContain)
 			}
 			u.Label(cc.Item.Label, goi.LabelStyle{

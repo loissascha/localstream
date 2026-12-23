@@ -1,4 +1,4 @@
-package app
+package cache
 
 import (
 	"container/list"
@@ -13,7 +13,7 @@ type imageCacheEntry struct {
 	image image.Image
 }
 
-type imageCache struct {
+type ImageCache struct {
 	mu       sync.Mutex
 	cache    map[string]*list.Element
 	loading  map[string]bool
@@ -23,13 +23,25 @@ type imageCache struct {
 	jobs chan string
 }
 
-func (c *imageCache) addJob(url string) {
+func NewImageCache(workerCount int) *ImageCache {
+	imageCache := &ImageCache{
+		cache:    map[string]*list.Element{},
+		loading:  map[string]bool{},
+		order:    list.New(),
+		capacity: 100,
+		jobs:     make(chan string, 20),
+	}
+	imageCache.startWorkers(workerCount)
+	return imageCache
+}
+
+func (c *ImageCache) addJob(url string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.addJobLocked(url)
 }
 
-func (c *imageCache) addJobLocked(url string) {
+func (c *ImageCache) addJobLocked(url string) {
 	c.loading[url] = true
 	select {
 	case c.jobs <- url:
@@ -43,13 +55,13 @@ func (c *imageCache) addJobLocked(url string) {
 	}
 }
 
-func (c *imageCache) startWorkers(amount int) {
+func (c *ImageCache) startWorkers(amount int) {
 	for i := range amount {
 		go c.worker(i, c.jobs)
 	}
 }
 
-func (c *imageCache) worker(id int, jobs <-chan string) {
+func (c *ImageCache) worker(id int, jobs <-chan string) {
 	fmt.Println("worker", id, "starting to work work")
 	for job := range jobs {
 		i, err := loadImage(job)
@@ -69,13 +81,13 @@ func (c *imageCache) worker(id int, jobs <-chan string) {
 	}
 }
 
-func (c *imageCache) Get(url string) (image.Image, bool) {
+func (c *ImageCache) get(url string) (image.Image, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.getLocked(url)
 }
 
-func (c *imageCache) getLocked(url string) (image.Image, bool) {
+func (c *ImageCache) getLocked(url string) (image.Image, bool) {
 	e, f := c.cache[url]
 	if !f {
 		return nil, false
@@ -87,13 +99,13 @@ func (c *imageCache) getLocked(url string) (image.Image, bool) {
 	return entry.image, true
 }
 
-func (c *imageCache) Put(url string, image image.Image) {
+func (c *ImageCache) put(url string, image image.Image) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.putLocked(url, image)
 }
 
-func (c *imageCache) putLocked(url string, image image.Image) {
+func (c *ImageCache) putLocked(url string, image image.Image) {
 	e, f := c.cache[url]
 	if f {
 		entry := e.Value.(*imageCacheEntry)
@@ -119,20 +131,20 @@ func (c *imageCache) putLocked(url string, image image.Image) {
 	}
 }
 
-func (a *App) getCachedWebImage(imageUrl string) image.Image {
+func (c *ImageCache) GetCachedWebImage(imageUrl string) image.Image {
 	if imageUrl == "" {
 		return nil
 	}
 
-	a.imageCache.mu.Lock()
-	defer a.imageCache.mu.Unlock()
-	i, found := a.imageCache.getLocked(imageUrl)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	i, found := c.getLocked(imageUrl)
 	if found {
 		return i
 	}
 
-	if !a.imageCache.loading[imageUrl] {
-		a.imageCache.addJobLocked(imageUrl)
+	if !c.loading[imageUrl] {
+		c.addJobLocked(imageUrl)
 	}
 	return nil
 }

@@ -1,10 +1,10 @@
 package app
 
 import (
-	"container/list"
 	"fmt"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/cache"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
@@ -24,7 +24,7 @@ type App struct {
 	serverSelection
 	profileSelection
 
-	imageCache *imageCache
+	imageCache *cache.ImageCache
 
 	// state machine for pages
 	page page
@@ -49,14 +49,7 @@ type App struct {
 }
 
 func NewApp(c *config.Config) *App {
-	imageCache := &imageCache{
-		cache:    map[string]*list.Element{},
-		loading:  map[string]bool{},
-		order:    list.New(),
-		capacity: 100,
-		jobs:     make(chan string, 20),
-	}
-	imageCache.startWorkers(3)
+	imageCache := cache.NewImageCache(3)
 	return &App{
 		config:           c,
 		page:             PageMainArea,
