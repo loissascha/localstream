@@ -5,6 +5,10 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
+func (a *App) drawMoviePlayer(u *goi.UI) {
+	u.Label("player")
+}
+
 func (a *App) drawMovieDetails(u *goi.UI) {
 	movie := a.openMovie
 	if movie == nil {

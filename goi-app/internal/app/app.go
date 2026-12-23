@@ -86,7 +86,7 @@ func (a *App) draw(ui *goi.UI) {
 	case PageMovieDetails:
 		a.drawMovieDetails(ui)
 	case PageMoviePlayer:
-		ui.Label("player")
+		a.drawMoviePlayer(ui)
 	}
 }
 
