@@ -54,8 +54,9 @@ func NewApp(c *config.Config) *App {
 		loading:  map[string]bool{},
 		order:    list.New(),
 		capacity: 100,
+		jobs:     make(chan string, 20),
 	}
-	go imageCache.runWorker()
+	imageCache.startWorkers(3)
 	return &App{
 		config:           c,
 		page:             PageMainArea,

@@ -6,7 +6,6 @@ import (
 	"image"
 	"net/http"
 	"sync"
-	"time"
 )
 
 type imageCacheEntry struct {
@@ -24,44 +23,50 @@ type imageCache struct {
 	jobs chan string
 }
 
-func (c *imageCache) runWorker() {
-	c.jobs = make(chan string, 20)
-
-	var wg sync.WaitGroup
-
-	for i := range 3 {
-		wg.Add(1)
-		go c.worker(i, c.jobs, &wg)
-	}
-
-	time.Sleep(3 * time.Second)
-	for i := range 25 {
-		select {
-		case c.jobs <- fmt.Sprintf("Job %d", i):
-			fmt.Printf("Job %d queued.\n", i)
-		default:
-			select {
-			case oldest := <-c.jobs:
-				fmt.Println("dicarded", oldest)
-			default:
-			}
-
-			c.jobs <- fmt.Sprintf("Job %d", i)
-			fmt.Printf("Job %d queued.\n", i)
-		}
-	}
-
-	close(c.jobs)
-	wg.Wait()
+func (c *imageCache) addJob(url string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.addJobLocked(url)
 }
 
-func (c *imageCache) worker(id int, jobs <-chan string, wg *sync.WaitGroup) {
-	for job := range jobs {
-		fmt.Println("picked up job:", job)
-		time.Sleep(1 * time.Second)
-		fmt.Println("finished job:", job)
+func (c *imageCache) addJobLocked(url string) {
+	c.loading[url] = true
+	select {
+	case c.jobs <- url:
+	default:
+		select {
+		case oldest := <-c.jobs:
+			delete(c.loading, oldest)
+		default:
+		}
+		c.jobs <- url
 	}
-	wg.Done()
+}
+
+func (c *imageCache) startWorkers(amount int) {
+	for i := range amount {
+		go c.worker(i, c.jobs)
+	}
+}
+
+func (c *imageCache) worker(id int, jobs <-chan string) {
+	fmt.Println("worker", id, "starting to work work")
+	for job := range jobs {
+		i, err := loadImage(job)
+
+		c.mu.Lock()
+
+		delete(c.loading, job)
+		if err == nil {
+			c.putLocked(job, i)
+		}
+
+		c.mu.Unlock()
+
+		if err != nil {
+			fmt.Println("err", err)
+		}
+	}
 }
 
 func (c *imageCache) Get(url string) (image.Image, bool) {
@@ -127,21 +132,7 @@ func (a *App) getCachedWebImage(imageUrl string) image.Image {
 	}
 
 	if !a.imageCache.loading[imageUrl] {
-		a.imageCache.loading[imageUrl] = true
-		go func() {
-			i, err := loadImage(imageUrl)
-
-			a.imageCache.mu.Lock()
-			defer a.imageCache.mu.Unlock()
-
-			delete(a.imageCache.loading, imageUrl)
-			if err != nil {
-				fmt.Println("err", err)
-				return
-			}
-
-			a.imageCache.putLocked(imageUrl, i)
-		}()
+		a.imageCache.addJobLocked(imageUrl)
 	}
 	return nil
 }
