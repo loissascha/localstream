@@ -49,7 +49,7 @@ func main() {
 		Width:    1800,
 		Height:   1200,
 		Icon:     assets.LogoImage,
-		Renderer: "gles",
+		Renderer: "auto",
 	}, app.Run)
 
 	err = a.Run()
