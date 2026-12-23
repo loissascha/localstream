@@ -4,9 +4,10 @@ import (
 	"container/list"
 	"fmt"
 	"image"
-	"image/draw"
 	"net/http"
 	"sync"
+
+	"github.com/loissascha/goi"
 )
 
 type imageCacheEntry struct {
@@ -66,10 +67,6 @@ func (c *ImageCache) worker(id int, jobs <-chan string) {
 	fmt.Println("worker", id, "starting to work work")
 	for job := range jobs {
 		i, err := loadImage(job)
-
-		if err == nil {
-			i = toNRGBA(i)
-		}
 
 		c.mu.Lock()
 
@@ -165,19 +162,5 @@ func loadImage(url string) (image.Image, error) {
 		return nil, fmt.Errorf("unexpected status: %s", resp.Status)
 	}
 
-	img, _, err := image.Decode(resp.Body)
-	return img, err
-}
-
-func toNRGBA(src image.Image) *image.NRGBA {
-	if img, ok := src.(*image.NRGBA); ok {
-		return img
-	}
-
-	bounds := src.Bounds()
-	dst := image.NewNRGBA(bounds)
-
-	draw.Draw(dst, bounds, src, bounds.Min, draw.Src)
-
-	return dst
+	return goi.ReadImageNRGBA(resp.Body)
 }
