@@ -37,7 +37,7 @@ func (c *Localstream) Shows() ([]*ShowInfo, uint64) {
 	c.showsMu.Lock()
 	defer c.showsMu.Unlock()
 	dur := time.Now().Sub(c.showsLastSynced)
-	if dur > 5*time.Minute {
+	if dur > 15*time.Minute {
 		c.showsLastSynced = time.Now()
 		go func() {
 			resp, err := c.loadShows()

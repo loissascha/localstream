@@ -50,7 +50,7 @@ func (c *Localstream) Movies() ([]*MovieInfo, uint64) {
 	c.moviesMu.Lock()
 	defer c.moviesMu.Unlock()
 	dur := time.Now().Sub(c.moviesLastSynced)
-	if dur > 5*time.Minute {
+	if dur > 15*time.Minute {
 		c.moviesLastSynced = time.Now()
 		go func() {
 			resp, err := c.loadMovies()
