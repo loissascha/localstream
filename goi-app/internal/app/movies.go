@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"github.com/loissascha/goi"
 	"github.com/loissascha/goi/video"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
@@ -15,14 +17,42 @@ func (a *App) drawMoviePlayer(u *goi.UI) {
 	fullscreen := window.State().Fullscreen
 
 	video.Overlay(u, a.playingVideo, func(u *goi.UI) {
+		s := a.playingVideo.State()
+		toggle := func() {
+			if s.Playing {
+				a.playingVideo.Pause()
+			} else {
+				a.playingVideo.Play()
+			}
+		}
+
 		label := "Fullscreen"
 		if fullscreen {
 			label = "Exit Fullscreen"
 		}
-		if u.Button("full", label) {
+		if u.Button("fullscreen_toggle_button", label) {
 			window.SetFullscreen(!fullscreen)
 		}
-		video.Controls(u, "player_ontrol", a.playingVideo)
+
+		if u.KeyPressed('F') {
+			window.SetFullscreen(!fullscreen)
+		}
+		if u.KeyPressed('K') || u.Shortcut(goi.ModNone, goi.KeySpace) {
+			toggle()
+		}
+		if u.Shortcut(goi.ModNone, goi.KeyEscape) {
+			if fullscreen {
+				window.SetFullscreen(false)
+			}
+		}
+		if u.KeyPressed('J') {
+			a.playingVideo.Seek(s.Position - 10*time.Second)
+		}
+		if u.KeyPressed('L') {
+			a.playingVideo.Seek(s.Position + 10*time.Second)
+		}
+
+		// video.Controls(u, "player_ontrol", a.playingVideo)
 	})
 }
 
