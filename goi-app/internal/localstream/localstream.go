@@ -10,7 +10,9 @@ type Localstream struct {
 	client      *http.Client
 	baseAddress string
 
-	cachedProfiles []ProfileResponse
+	profileMux      sync.Mutex
+	profilesLoading bool
+	cachedProfiles  []ProfileResponse
 
 	showsLastSynced   time.Time
 	showsMu           sync.RWMutex

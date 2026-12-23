@@ -21,9 +21,10 @@ func (a *App) drawServerProfileSelection(u *goi.UI) {
 		}, func(u *goi.UI) {
 			u.Label("Choose Profile")
 
-			pr, err := a.lclient.Profiles()
-			if err != nil {
-				panic(err)
+			pr, loading := a.lclient.Profiles()
+			if loading {
+				u.Label("Loading profiles...")
+				return
 			}
 
 			for _, p := range pr {
