@@ -6,7 +6,7 @@ IOS_BUNDLE_ID ?= io.localstream.app
 .PHONY: build-ios install-ios
 
 web:
-	go run github.com/loissascha/goi/cmd/goi-web -serve ./cmd/gui
+	go run github.com/loissascha/goi/cmd/goi-web -routes / -serve ./cmd/gui
 
 build-android: APK := $(PHONE_APK)
 build-android-tv: APK := $(TV_APK)
