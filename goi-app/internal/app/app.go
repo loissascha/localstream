@@ -25,7 +25,6 @@ type App struct {
 	router  *goi.Router
 
 	serverSelection
-	profileSelection
 
 	imageCache *cache.ImageCache
 
@@ -34,10 +33,6 @@ type App struct {
 	movieCollectionRevision uint64
 	showCollection          []goi.CollectionItem
 	showCollectionRevision  uint64
-
-	// open elements on detail pages
-	// openShow  *localstream.ShowInfo
-	// openMovie *localstream.MovieInfo
 
 	// selected elements
 	selectedShowElement  goi.Selection
@@ -119,7 +114,6 @@ func (a *App) update() {
 	activeServer := a.config.ActiveServer()
 	if activeServer == nil {
 		a.lclient = nil
-		a.selectedProfile = nil
 		a.router.Push(PathServerSelection)
 		return
 	}
@@ -134,20 +128,8 @@ func (a *App) update() {
 	}
 
 	// if no profile selected -> profile selection screen
-	if a.selectedProfile == nil {
-		activeProfile := a.config.ActiveProfile()
-		if activeProfile != "" {
-			pr, loading := a.lclient.Profiles()
-			if loading {
-				return
-			}
-			for _, p := range pr {
-				if p.Username == activeProfile {
-					a.selectedProfile = &p
-					return
-				}
-			}
-		}
+	activeProfile := a.config.ActiveProfile()
+	if activeProfile == "" {
 		a.router.Push(PathProfileSelection)
 		return
 	}
@@ -158,7 +140,7 @@ func (a *App) update() {
 
 	// if the profile is not logged in yet in the localstream client -> do it here
 	if !a.lclient.LoggedIn() {
-		err := a.lclient.Login(a.selectedProfile.Username)
+		err := a.lclient.Login(activeProfile)
 		if err != nil {
 			panic(err)
 		}
