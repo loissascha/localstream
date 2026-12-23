@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/assets"
 	"github.com/loissascha/localstream/goi-app/internal/app"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 )
@@ -38,6 +39,7 @@ func main() {
 		ID:                    "localstream.io",
 		Name:                  "Localstream",
 		QuitOnLastWindowClose: true,
+		Icon:                  assets.LogoImage,
 	})
 
 	a.OpenWindow(goi.Options{
@@ -46,6 +48,7 @@ func main() {
 		Theme:  &theme,
 		Width:  1800,
 		Height: 1200,
+		Icon:   assets.LogoImage,
 	}, app.Run)
 
 	err = a.Run()
