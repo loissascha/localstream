@@ -8,6 +8,7 @@ build-android-tv:
 		-name Localstream \
 		-tv \
 		-internet \
+		-icon ./assets/Logo.jpg \
 		-http-host 192.168.0.100 \
 		-abi armeabi-v7a,arm64-v8a \
 		-o dist/android/localstream.apk \
