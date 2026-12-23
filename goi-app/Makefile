@@ -2,7 +2,7 @@
 web:
 	go run github.com/loissascha/goi/cmd/goi-web -serve ./cmd/gui
 
-android-tv:
+build-android-tv:
 	go run github.com/loissascha/goi/cmd/goi-android \
 		-id io.localstream.app \
 		-name Localstream \
