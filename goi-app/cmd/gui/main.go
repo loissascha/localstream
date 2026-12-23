@@ -43,12 +43,13 @@ func main() {
 	})
 
 	a.OpenWindow(goi.Options{
-		Title:  "Localstream",
-		AppID:  "localstream.io",
-		Theme:  &theme,
-		Width:  1800,
-		Height: 1200,
-		Icon:   assets.LogoImage,
+		Title:    "Localstream",
+		AppID:    "localstream.io",
+		Theme:    &theme,
+		Width:    1800,
+		Height:   1200,
+		Icon:     assets.LogoImage,
+		Renderer: "gles",
 	}, app.Run)
 
 	err = a.Run()
