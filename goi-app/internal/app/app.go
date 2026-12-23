@@ -140,8 +140,6 @@ func (a *App) update() {
 
 	// if no profile selected -> profile selection screen
 	if a.selectedProfile == nil {
-		a.router.Push(PathProfileSelection)
-
 		activeProfile := a.config.ActiveProfile()
 		if activeProfile != "" {
 			pr, loading := a.lclient.Profiles()
@@ -155,6 +153,7 @@ func (a *App) update() {
 				}
 			}
 		}
+		a.router.Push(PathProfileSelection)
 		return
 	}
 	// if profile selected but on selection path -> go to home
