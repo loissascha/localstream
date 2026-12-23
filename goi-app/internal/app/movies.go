@@ -5,6 +5,17 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
+func (a *App) drawMovieDetails(u *goi.UI) {
+	movie := a.openMovie
+	if movie == nil {
+		u.Label("Movie not found.")
+		return
+	}
+	if u.Button("play_movie", "Player", u.PrimaryButton()) {
+		a.page = PageMoviePlayer
+	}
+}
+
 func (a *App) buildMovieCollection(movies []*localstream.MovieInfo, revision uint64) {
 	items := make([]goi.CollectionItem, 0, len(movies))
 	for _, movie := range movies {

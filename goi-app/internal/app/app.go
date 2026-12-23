@@ -12,9 +12,12 @@ import (
 type page int
 
 const (
-	PageMainArea     page = 10
-	PageShowDetails  page = 20
+	PageMainArea page = 10
+
+	PageShowDetails page = 20
+
 	PageMovieDetails page = 30
+	PageMoviePlayer  page = 35
 )
 
 type App struct {
@@ -81,7 +84,9 @@ func (a *App) draw(ui *goi.UI) {
 	case PageShowDetails:
 		ui.Label(fmt.Sprintf("%s", a.openShow.Name))
 	case PageMovieDetails:
-		ui.Label(fmt.Sprintf("%s", a.openMovie.Name))
+		a.drawMovieDetails(ui)
+	case PageMoviePlayer:
+		ui.Label("player")
 	}
 }
 
