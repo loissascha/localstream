@@ -80,14 +80,15 @@ func (a *App) draw(ui *goi.UI) {
 		return
 	}
 
-	a.drawTopMenu(ui)
-
 	switch a.page {
 	case PageMainArea:
+		a.drawTopMenu(ui)
 		a.drawMainAreaContent(ui)
 	case PageShowDetails:
+		a.drawTopMenu(ui)
 		ui.Label(fmt.Sprintf("%s", a.openShow.Name))
 	case PageMovieDetails:
+		a.drawTopMenu(ui)
 		a.drawMovieDetails(ui)
 	case PageMoviePlayer:
 		a.drawMoviePlayer(ui)
