@@ -110,6 +110,7 @@ func (a *App) update() {
 	activeServer := a.config.ActiveServer()
 	if activeServer == nil {
 		a.lclient = nil
+		a.selectedProfile = nil
 		return
 	}
 
@@ -120,6 +121,18 @@ func (a *App) update() {
 
 	// wait until profile is selected
 	if a.selectedProfile == nil {
+		activeProfile := a.config.ActiveProfile()
+		if activeProfile != "" {
+			pr, loading := a.lclient.Profiles()
+			if loading {
+				return
+			}
+			for _, p := range pr {
+				if p.Username == activeProfile {
+					a.selectedProfile = &p
+				}
+			}
+		}
 		return
 	}
 

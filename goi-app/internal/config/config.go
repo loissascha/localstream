@@ -67,8 +67,13 @@ func (c *Config) AddServer(ctx context.Context, address string) error {
 
 func (c *Config) SetActiveServer(ctx context.Context, id uuid.UUID) error {
 	c.config.ActiveServer = id
-	c.saveConfig(ctx)
-	return nil
+	c.config.ActiveProfile = ""
+	return c.saveConfig(ctx)
+}
+
+func (c *Config) SetActiveProfile(ctx context.Context, id string) error {
+	c.config.ActiveProfile = id
+	return c.saveConfig(ctx)
 }
 
 func (c *Config) ActiveServer() *Server {
@@ -80,6 +85,10 @@ func (c *Config) ActiveServer() *Server {
 		return nil
 	}
 	return &as
+}
+
+func (c *Config) ActiveProfile() string {
+	return c.config.ActiveProfile
 }
 
 func (c *Config) buildServerLookup(ctx context.Context) {

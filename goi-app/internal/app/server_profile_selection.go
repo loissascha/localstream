@@ -30,6 +30,7 @@ func (a *App) drawServerProfileSelection(u *goi.UI) {
 			for _, p := range pr {
 				if u.Button(fmt.Sprintf("prfile_%d", p.ID), fmt.Sprintf("%s", p.Username), u.PrimaryButton()) {
 					a.selectedProfile = &p
+					a.config.SetActiveProfile(context.Background(), p.Username)
 				}
 			}
 
