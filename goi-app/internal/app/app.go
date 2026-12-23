@@ -63,61 +63,45 @@ func NewApp(c *config.Config, router *goi.Router) *App {
 	}
 }
 
-func (a *App) draw(ui *goi.UI) {
-	ui.Theme.Padding = 16
+func (a *App) draw(u *goi.UI) {
+	u.Theme.Padding = 16
 
 	switch a.router.Path() {
 	case PathServerSelection:
-		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawServerSelection(u)
 		})
 	case PathProfileSelection:
-		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawServerProfileSelection(u)
 		})
 	case PathHome:
-		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
-			ui.Label("Home")
+			u.Label("Home")
 		})
 	case PathShows:
-		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
-			a.drawShows(ui)
+			a.drawShows(u)
 		})
 	case PathMovies:
-		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
-			a.drawMovies(ui)
+			a.drawMovies(u)
 		})
 	case PathCollections:
-		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
-			ui.Label("Collections")
+			u.Label("Collections")
 		})
 	default:
-		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
-			ui.Label(a.router.Path())
-			ui.Label("Page not found")
+			u.Label(a.router.Path())
+			u.Label("Page not found")
 		})
 	}
-
-	// switch a.page {
-	// case PageMainArea:
-	// case PageShowDetails:
-	// 	Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
-	// 		a.drawTopMenu(u)
-	// 		u.Label(fmt.Sprintf("%s", a.openShow.Name))
-	// 	})
-	// case PageMovieDetails:
-	// 	Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
-	// 		a.drawTopMenu(u)
-	// 		a.drawMovieDetails(u)
-	// 	})
-	// case PageMoviePlayer:
-	// 	a.drawMoviePlayer(ui)
-	// }
 }
 
 func (a *App) update() {
