@@ -30,7 +30,7 @@ func (a *App) drawShows(u *goi.UI) {
 		show := a.lclient.Show(cc.Item.ID)
 		if show != nil {
 			image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
-			u.Image(image, cc.Bounds.W*1.5, goi.ImageContain)
+			u.ImageRatio(image, 2.0/3, goi.ImageContain)
 		}
 		u.Label(cc.Item.Label, goi.LabelStyle{
 			Align: goi.AlignCenter,

@@ -98,7 +98,7 @@ func (a *App) drawMovies(u *goi.UI) {
 		movie := a.lclient.Movie(cc.Item.ID)
 		if movie != nil {
 			image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
-			u.Image(image, cc.Bounds.W*1.5, goi.ImageContain)
+			u.ImageRatio(image, 2.0/3, goi.ImageContain)
 		}
 		u.Label(cc.Item.Label, goi.LabelStyle{
 			Align: goi.AlignCenter,
