@@ -34,6 +34,7 @@ func main() {
 		B: 114,
 		A: 255,
 	}
+	theme.Padding = 0
 
 	a := goi.NewApp(goi.AppOptions{
 		ID:                    "localstream.io",

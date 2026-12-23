@@ -14,8 +14,6 @@ func (a *App) drawMoviePlayer(u *goi.UI) {
 	window := u.Window()
 	fullscreen := window.State().Fullscreen
 
-	u.Theme.Padding = 0
-
 	video.Overlay(u, a.playingVideo, func(u *goi.UI) {
 		label := "Fullscreen"
 		if fullscreen {
@@ -26,8 +24,6 @@ func (a *App) drawMoviePlayer(u *goi.UI) {
 		}
 		video.Controls(u, "player_ontrol", a.playingVideo)
 	})
-
-	video.View(u, a.playingVideo, u.AvailableHeight())
 }
 
 func (a *App) drawMovieDetails(u *goi.UI) {

@@ -68,28 +68,39 @@ func NewApp(c *config.Config) *App {
 }
 
 func (a *App) draw(ui *goi.UI) {
+	ui.Theme.Padding = 16
 	activeServer := a.config.ActiveServer()
 
 	if activeServer == nil {
-		a.drawServerSelection(ui)
+		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+			a.drawServerSelection(u)
+		})
 		return
 	}
 
 	if a.selectedProfile == nil {
-		a.drawServerProfileSelection(ui)
+		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+			a.drawServerProfileSelection(u)
+		})
 		return
 	}
 
 	switch a.page {
 	case PageMainArea:
-		a.drawTopMenu(ui)
-		a.drawMainAreaContent(ui)
+		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+			a.drawTopMenu(u)
+			a.drawMainAreaContent(u)
+		})
 	case PageShowDetails:
-		a.drawTopMenu(ui)
-		ui.Label(fmt.Sprintf("%s", a.openShow.Name))
+		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+			a.drawTopMenu(u)
+			u.Label(fmt.Sprintf("%s", a.openShow.Name))
+		})
 	case PageMovieDetails:
-		a.drawTopMenu(ui)
-		a.drawMovieDetails(ui)
+		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+			a.drawTopMenu(u)
+			a.drawMovieDetails(u)
+		})
 	case PageMoviePlayer:
 		a.drawMoviePlayer(ui)
 	}
@@ -140,4 +151,11 @@ func (a *App) update() {
 func (a *App) Run(ui *goi.UI) {
 	a.update()
 	a.draw(ui)
+}
+
+func Padding(u *goi.UI, padding float32, layout func(*goi.UI)) {
+	u.Panel(goi.PanelStyle{
+		Background: goi.Solid(goi.Color{}),
+		Padding:    padding,
+	}, layout)
 }
