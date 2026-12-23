@@ -12,6 +12,15 @@ func (a *App) drawMoviePlayer(u *goi.UI) {
 		u.Label("Movie not playable")
 		return
 	}
+	window := u.Window()
+	fullscreen := window.State().Fullscreen
+	label := "Fullscreen"
+	if fullscreen {
+		label = "Exit Fullscreen"
+	}
+	if u.Button("full", label) {
+		window.SetFullscreen(!fullscreen)
+	}
 	video.Controls(u, "player_ontrol", a.playingVideo)
 	video.View(u, a.playingVideo, u.AvailableHeight())
 }
