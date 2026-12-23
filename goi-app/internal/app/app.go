@@ -24,7 +24,7 @@ type App struct {
 	serverSelection
 	profileSelection
 
-	imageCache
+	imageCache *imageCache
 
 	// state machine for pages
 	page page
@@ -49,18 +49,20 @@ type App struct {
 }
 
 func NewApp(c *config.Config) *App {
+	imageCache := &imageCache{
+		cache:    map[string]*list.Element{},
+		loading:  map[string]bool{},
+		order:    list.New(),
+		capacity: 100,
+	}
+	go imageCache.runWorker()
 	return &App{
 		config:           c,
 		page:             PageMainArea,
 		lastMenuSelected: -1,
 		movieCollection:  []goi.CollectionItem{},
 		showCollection:   []goi.CollectionItem{},
-		imageCache: imageCache{
-			cache:    map[string]*list.Element{},
-			loading:  map[string]bool{},
-			order:    list.New(),
-			capacity: 100,
-		},
+		imageCache:       imageCache,
 	}
 }
 

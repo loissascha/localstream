@@ -6,6 +6,7 @@ import (
 	"image"
 	"net/http"
 	"sync"
+	"time"
 )
 
 type imageCacheEntry struct {
@@ -19,6 +20,48 @@ type imageCache struct {
 	loading  map[string]bool
 	order    *list.List
 	capacity int
+
+	jobs chan string
+}
+
+func (c *imageCache) runWorker() {
+	c.jobs = make(chan string, 20)
+
+	var wg sync.WaitGroup
+
+	for i := range 3 {
+		wg.Add(1)
+		go c.worker(i, c.jobs, &wg)
+	}
+
+	time.Sleep(3 * time.Second)
+	for i := range 25 {
+		select {
+		case c.jobs <- fmt.Sprintf("Job %d", i):
+			fmt.Printf("Job %d queued.\n", i)
+		default:
+			select {
+			case oldest := <-c.jobs:
+				fmt.Println("dicarded", oldest)
+			default:
+			}
+
+			c.jobs <- fmt.Sprintf("Job %d", i)
+			fmt.Printf("Job %d queued.\n", i)
+		}
+	}
+
+	close(c.jobs)
+	wg.Wait()
+}
+
+func (c *imageCache) worker(id int, jobs <-chan string, wg *sync.WaitGroup) {
+	for job := range jobs {
+		fmt.Println("picked up job:", job)
+		time.Sleep(1 * time.Second)
+		fmt.Println("finished job:", job)
+	}
+	wg.Done()
 }
 
 func (c *imageCache) Get(url string) (image.Image, bool) {
