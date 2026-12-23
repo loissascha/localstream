@@ -4,6 +4,7 @@ import (
 	"container/list"
 	"fmt"
 	"image"
+	"image/draw"
 	"net/http"
 	"sync"
 )
@@ -70,7 +71,8 @@ func (c *ImageCache) worker(id int, jobs <-chan string) {
 
 		delete(c.loading, job)
 		if err == nil {
-			c.putLocked(job, i)
+			convertedImage := toNRGBA(i)
+			c.putLocked(job, convertedImage)
 		}
 
 		c.mu.Unlock()
@@ -162,4 +164,17 @@ func loadImage(url string) (image.Image, error) {
 
 	img, _, err := image.Decode(resp.Body)
 	return img, err
+}
+
+func toNRGBA(src image.Image) *image.NRGBA {
+	if img, ok := src.(*image.NRGBA); ok {
+		return img
+	}
+
+	bounds := src.Bounds()
+	dst := image.NewNRGBA(bounds)
+
+	draw.Draw(dst, bounds, src, bounds.Min, draw.Src)
+
+	return dst
 }
