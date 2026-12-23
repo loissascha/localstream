@@ -67,12 +67,15 @@ func (c *ImageCache) worker(id int, jobs <-chan string) {
 	for job := range jobs {
 		i, err := loadImage(job)
 
+		if err == nil {
+			i = toNRGBA(i)
+		}
+
 		c.mu.Lock()
 
 		delete(c.loading, job)
 		if err == nil {
-			convertedImage := toNRGBA(i)
-			c.putLocked(job, convertedImage)
+			c.putLocked(job, i)
 		}
 
 		c.mu.Unlock()
