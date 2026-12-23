@@ -7,11 +7,6 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
-const (
-	ELEMENTS_GRID_MIN_CELL_WIDTH = 250
-	ELEMENTS_GRID_ROW_HEIGHT     = 500
-)
-
 func (a *App) buildShowsCollection(shows []*localstream.ShowInfo, revision uint64) {
 	items := make([]goi.CollectionItem, 0, len(shows))
 	for _, show := range shows {
@@ -30,29 +25,17 @@ func (a *App) drawShows(u *goi.UI) {
 		a.buildShowsCollection(shows, revision)
 	}
 
-	surface := u.Theme.Surface
-	u.Theme.Surface = u.Theme.Background
-	result := u.GridView("show_elements_grid", a.showCollection, &a.selectedShowElement, u.AvailableHeight(), goi.CollectionOptions{
-		ActivateOnSingleClick: true,
-		MinCellWidth:          ELEMENTS_GRID_MIN_CELL_WIDTH,
-		Style: goi.ListStyle{
-			FocusIndicator:  goi.FocusNone,
-			HoverBackground: goi.Solid(surface),
-			RowHeight:       ELEMENTS_GRID_ROW_HEIGHT,
-		},
-		Layout: func(u *goi.UI, cc goi.CollectionCell) {
-			u.Theme.Gap = 0
-			show := a.lclient.Show(cc.Item.ID)
-			if show != nil {
-				image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
-				u.Image(image, 400, goi.ImageContain)
-			}
-			u.Label(cc.Item.Label, goi.LabelStyle{
-				Align: goi.AlignCenter,
-			})
-		},
+	result := drawGrid(u, a.showCollection, &a.selectedShowElement, func(u *goi.UI, cc goi.CollectionCell) {
+		u.Theme.Gap = 0
+		show := a.lclient.Show(cc.Item.ID)
+		if show != nil {
+			image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
+			u.Image(image, 400, goi.ImageContain)
+		}
+		u.Label(cc.Item.Label, goi.LabelStyle{
+			Align: goi.AlignCenter,
+		})
 	})
-	u.Theme.Surface = surface
 
 	if result.Activated != "" {
 		a.openShowID(result.Activated)

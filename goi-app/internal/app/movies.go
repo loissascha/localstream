@@ -93,29 +93,17 @@ func (a *App) drawMovies(u *goi.UI) {
 		a.buildMovieCollection(movies, revision)
 	}
 
-	surface := u.Theme.Surface
-	u.Theme.Surface = u.Theme.Background
-	result := u.GridView("movie_elements_grid", a.movieCollection, &a.selectedMovieElement, u.AvailableHeight(), goi.CollectionOptions{
-		ActivateOnSingleClick: true,
-		MinCellWidth:          ELEMENTS_GRID_MIN_CELL_WIDTH,
-		Style: goi.ListStyle{
-			FocusIndicator:  goi.FocusNone,
-			HoverBackground: goi.Solid(surface),
-			RowHeight:       ELEMENTS_GRID_ROW_HEIGHT,
-		},
-		Layout: func(u *goi.UI, cc goi.CollectionCell) {
-			u.Theme.Gap = 0
-			movie := a.lclient.Movie(cc.Item.ID)
-			if movie != nil {
-				image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
-				u.Image(image, 400, goi.ImageContain)
-			}
-			u.Label(cc.Item.Label, goi.LabelStyle{
-				Align: goi.AlignCenter,
-			})
-		},
+	result := drawGrid(u, a.movieCollection, &a.selectedMovieElement, func(u *goi.UI, cc goi.CollectionCell) {
+		u.Theme.Gap = 0
+		movie := a.lclient.Movie(cc.Item.ID)
+		if movie != nil {
+			image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
+			u.Image(image, 400, goi.ImageContain)
+		}
+		u.Label(cc.Item.Label, goi.LabelStyle{
+			Align: goi.AlignCenter,
+		})
 	})
-	u.Theme.Surface = surface
 
 	if result.Activated != "" {
 		a.openMovieID(result.Activated)
