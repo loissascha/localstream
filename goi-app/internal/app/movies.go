@@ -17,9 +17,11 @@ func (a *App) drawMoviePlayer(u *goi.UI, movieId string) {
 	}
 	a.drawVideoOverlay(u, a.playingVideo, movie.Name, func() {
 		a.router.Push(PathHome)
+		a.playingVideo.Close()
 		a.playingVideo = nil
 	}, func() {
 		a.router.Push(fmt.Sprintf("%s/%s", PathMovies, movie.ID))
+		a.playingVideo.Close()
 		a.playingVideo = nil
 	})
 
