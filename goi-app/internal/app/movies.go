@@ -43,7 +43,6 @@ func (a *App) drawMoviePlayer(u *goi.UI, movieId string) {
 		if err != nil {
 			fmt.Println("error sending watchstate:", err)
 		} else {
-			fmt.Println("result:", watchstateInfo)
 			movie.Position = watchstateInfo.Position
 			movie.Duration = watchstateInfo.Duration
 			movie.Percentage = watchstateInfo.Percentage
