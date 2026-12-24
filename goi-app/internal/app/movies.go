@@ -33,7 +33,7 @@ func (a *App) drawMoviePlayer(u *goi.UI, movieId string) {
 	state := a.playingVideo.State()
 	if time.Since(a.lastWatchstateSent) > 15*time.Second && state.Playing {
 		a.lastWatchstateSent = time.Now()
-		fmt.Println("sending watchstate", movieId, state.Position.Seconds(), state.Duration.Seconds())
+		// fmt.Println("sending watchstate", movieId, state.Position.Seconds(), state.Duration.Seconds())
 		watchstateInfo, err := a.lclient.SaveMovieWatchstate(localstream.SaveMovieWatchstateRequest{
 			MovieID:  movieId,
 			Position: state.Position.Seconds(),
