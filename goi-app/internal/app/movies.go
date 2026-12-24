@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/goi/video"
@@ -21,6 +22,28 @@ func (a *App) drawMoviePlayer(u *goi.UI, movieId string) {
 		a.router.Push(fmt.Sprintf("%s/%s", PathMovies, movie.ID))
 		a.playingVideo = nil
 	})
+
+	if a.playingVideo == nil {
+		return
+	}
+
+	// check if enough time has passed to send watchstate
+	state := a.playingVideo.State()
+	if time.Since(a.lastWatchstateSent) > 15*time.Second && state.Playing {
+		a.lastWatchstateSent = time.Now()
+		fmt.Println("sending watchstate", movieId, state.Position.Seconds(), state.Duration.Seconds())
+		watchstateInfo, err := a.lclient.SaveMovieWatchstate(localstream.SaveMovieWatchstateRequest{
+			MovieID:  movieId,
+			Position: state.Position.Seconds(),
+			Duration: state.Duration.Seconds(),
+			Finished: false,
+		})
+		if err != nil {
+			fmt.Println("error sending watchstate:", err)
+		} else {
+			fmt.Println("result:", watchstateInfo)
+		}
+	}
 }
 
 func (a *App) drawMovieDetails(u *goi.UI, movieId string) {

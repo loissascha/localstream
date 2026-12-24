@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/goi/video"
@@ -40,6 +41,8 @@ type App struct {
 
 	// video playback
 	playingVideo *video.Player
+
+	lastWatchstateSent time.Time
 }
 
 func NewApp(c *config.Config, router *goi.Router) *App {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net/http"
 )
 
 type WatchstateInfo struct {
@@ -26,7 +27,14 @@ func (c *Localstream) SaveMovieWatchstate(request SaveMovieWatchstateRequest) (W
 	if err != nil {
 		return result, err
 	}
-	resp, err := c.client.Post(fmt.Sprintf("%s/api/v1/movie/watchstate", c.baseAddress), "application/json", bytes.NewReader(body))
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/v1/movie/watchstate", c.baseAddress), bytes.NewReader(body))
+	if err != nil {
+		return result, err
+	}
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", c.token))
+
+	resp, err := c.client.Do(req)
 	if err != nil {
 		return result, err
 	}
