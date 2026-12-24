@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -33,7 +34,15 @@ type MovieInfo struct {
 }
 
 func (c *Localstream) GetMoviePlaybackUrl(id string) string {
-	return fmt.Sprintf("%s/api/movies/stream?id=%s&token=%s", c.baseAddress, id, c.token)
+	return fmt.Sprintf("%s/api/movies/stream?id=%s&token=%s", c.baseAddress, url.QueryEscape(id), url.QueryEscape(c.token))
+}
+
+func (c *Localstream) MovieDetails(id string) (MovieInfo, error) {
+	var result MovieInfo
+	err := c.request(http.MethodGet, "/api/v1/movies/"+url.PathEscape(id), nil, &result)
+	result.MediumImageUrl = c.imageUrl(result.MediumImageUrl)
+	result.BackdropImageUrl = c.imageUrl(result.BackdropImageUrl)
+	return result, err
 }
 
 func (c *Localstream) Movie(id string) *MovieInfo {

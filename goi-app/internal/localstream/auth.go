@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net/http"
 )
 
 type LoginResponse struct {
@@ -12,6 +13,33 @@ type LoginResponse struct {
 
 type LoginRequest struct {
 	Username string `json:"username"`
+}
+
+type AdminResponse struct {
+	ID      int64 `json:"id"`
+	IsAdmin bool  `json:"is_admin"`
+}
+
+// Register signs in with the token returned for the new profile.
+func (c *Localstream) Register(username string) error {
+	var result LoginResponse
+	err := c.request(http.MethodPost, "/api/auth/register", LoginRequest{Username: username}, &result)
+	if err != nil {
+		return err
+	}
+	c.token = result.Token
+	c.loggedIn = true
+	c.loggedInUsername = username
+	c.profileMux.Lock()
+	c.cachedProfiles = nil
+	c.profileMux.Unlock()
+	return nil
+}
+
+func (c *Localstream) IsAdmin() (AdminResponse, error) {
+	var result AdminResponse
+	err := c.request(http.MethodGet, "/api/auth/user/admin", nil, &result)
+	return result, err
 }
 
 func (c *Localstream) LoggedIn() bool {

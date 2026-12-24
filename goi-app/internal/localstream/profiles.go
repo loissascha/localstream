@@ -20,6 +20,8 @@ func (c *Localstream) Profiles() ([]ProfileResponse, bool) {
 		c.profilesLoading = true
 		go func() {
 			pr, err := c.profiles()
+			c.profileMux.Lock()
+			defer c.profileMux.Unlock()
 			if err == nil {
 				c.cachedProfiles = pr
 			} else {

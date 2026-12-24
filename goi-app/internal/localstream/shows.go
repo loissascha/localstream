@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -21,6 +22,13 @@ type ShowInfo struct {
 
 type ShowListResponse struct {
 	Shows []ShowInfo `json:"shows"`
+}
+
+func (c *Localstream) ShowDetails(id string) (ShowInfo, error) {
+	var result ShowInfo
+	err := c.request(http.MethodGet, "/api/show/"+url.PathEscape(id), nil, &result)
+	result.MediumImageUrl = c.imageUrl(result.MediumImageUrl)
+	return result, err
 }
 
 func (c *Localstream) Show(id string) *ShowInfo {
