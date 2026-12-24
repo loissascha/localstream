@@ -44,6 +44,9 @@ func (a *App) drawMoviePlayer(u *goi.UI, movieId string) {
 			fmt.Println("error sending watchstate:", err)
 		} else {
 			fmt.Println("result:", watchstateInfo)
+			movie.Position = watchstateInfo.Position
+			movie.Duration = watchstateInfo.Duration
+			movie.Percentage = watchstateInfo.Percentage
 		}
 	}
 }
@@ -61,6 +64,9 @@ func (a *App) drawMovieDetails(u *goi.UI, movieId string) {
 			panic(err)
 		}
 		a.playingVideo = player
+		if movie.Position > 0 {
+			player.Seek(time.Duration(movie.Position * float64(time.Second)))
+		}
 		a.router.Push(fmt.Sprintf("%s/watch/%s", PathMovies, movie.ID))
 	}
 }
