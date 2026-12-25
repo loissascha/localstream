@@ -153,7 +153,7 @@ func (a *App) drawHome(u *goi.UI) {
 	}
 
 	u.Label("Recent Shows")
-	drawGrid(u, "recent_show_grid", goi.AutoHeight, newShows, &state.selectedRecentShow, func(u *goi.UI, cc goi.CollectionCell) {
+	result = drawGrid(u, "recent_show_grid", goi.AutoHeight, newShows, &state.selectedRecentShow, func(u *goi.UI, cc goi.CollectionCell) {
 		show := a.lclient.Show(cc.Item.ID)
 		if show == nil {
 			u.Label("show not found")
@@ -169,6 +169,10 @@ func (a *App) drawHome(u *goi.UI) {
 			Height: 22,
 		})
 	})
+
+	if result.Activated != "" {
+		a.openShowID(result.Activated)
+	}
 
 	// calculate most recent movies
 	movies, _ := a.lclient.Movies()
@@ -190,7 +194,7 @@ func (a *App) drawHome(u *goi.UI) {
 	}
 
 	u.Label("Recent Movies")
-	drawGrid(u, "recent_movies_grid", goi.AutoHeight, newMovies, &state.selectedRecentMovie, func(u *goi.UI, cc goi.CollectionCell) {
+	result = drawGrid(u, "recent_movies_grid", goi.AutoHeight, newMovies, &state.selectedRecentMovie, func(u *goi.UI, cc goi.CollectionCell) {
 		movie := a.lclient.Movie(cc.Item.ID)
 		if movie == nil {
 			u.Label("movie not found")
@@ -209,4 +213,8 @@ func (a *App) drawHome(u *goi.UI) {
 			Height: 22,
 		})
 	})
+
+	if result.Activated != "" {
+		a.openMovieID(result.Activated)
+	}
 }
