@@ -7,6 +7,62 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
+type showDetailsState struct {
+	seasons        []localstream.SeasonInfo
+	episodes       []localstream.EpisodeInfo
+	selectedSeason int
+}
+
+func (a *App) drawShowDetails(u *goi.UI, showId string) {
+	show := a.lclient.Show(showId)
+	if show == nil {
+		u.Label("Show does not exist")
+		return
+	}
+
+	state, _ := a.router.State().(*showDetailsState)
+	if state == nil {
+		seasonsResponse, err := a.lclient.Seasons(showId)
+		if err != nil {
+			u.Label(err.Error())
+			return
+		}
+		state = &showDetailsState{
+			seasons:        seasonsResponse.Seasons,
+			episodes:       []localstream.EpisodeInfo{},
+			selectedSeason: 0,
+		}
+		if len(state.seasons) > 0 {
+			episodeResponse, err := a.lclient.Episodes(state.seasons[0].ID)
+			if err != nil {
+				u.Label(err.Error())
+				return
+			}
+			state.episodes = episodeResponse.Episodes
+		}
+		a.router.SetState(state)
+	}
+
+	u.Label(show.Name)
+	u.Label(show.Description)
+
+	seasonList := []string{}
+	for _, season := range state.seasons {
+		seasonList = append(seasonList, fmt.Sprintf("Season %d", season.Number))
+	}
+
+	if u.Tabs("show_seasons", seasonList, &state.selectedSeason) {
+		fmt.Println("season switched")
+		newEpisodes, err := a.lclient.Episodes(state.seasons[state.selectedSeason].ID)
+		if err != nil {
+			fmt.Println("err", err)
+			state.episodes = []localstream.EpisodeInfo{}
+			return
+		}
+		state.episodes = newEpisodes.Episodes
+	}
+}
+
 func (a *App) buildShowsCollection(shows []*localstream.ShowInfo, revision uint64) {
 	items := make([]goi.CollectionItem, 0, len(shows))
 	for _, show := range shows {

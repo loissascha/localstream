@@ -99,7 +99,7 @@ func (a *App) draw(u *goi.UI) {
 		} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathShows)); ok { // show details
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawTopMenu(u)
-				u.Label(fmt.Sprintf("Show %s", p["id"]))
+				a.drawShowDetails(u, p["id"])
 			})
 		} else {
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
