@@ -8,9 +8,22 @@ import (
 )
 
 type showDetailsState struct {
-	seasons        []localstream.SeasonInfo
-	episodes       []localstream.EpisodeInfo
-	selectedSeason int
+	seasons           []localstream.SeasonInfo
+	episodes          []localstream.EpisodeInfo
+	selectedSeason    int
+	episodeCollection []goi.CollectionItem
+	selectedEpisode   goi.Selection
+}
+
+func (a *App) buildEpisodeCollection(episodes []localstream.EpisodeInfo) []goi.CollectionItem {
+	items := make([]goi.CollectionItem, 0, len(episodes))
+	for _, e := range episodes {
+		items = append(items, goi.CollectionItem{
+			ID:    e.ID,
+			Label: e.Name,
+		})
+	}
+	return items
 }
 
 func (a *App) drawShowDetails(u *goi.UI, showId string) {
@@ -39,6 +52,7 @@ func (a *App) drawShowDetails(u *goi.UI, showId string) {
 				return
 			}
 			state.episodes = episodeResponse.Episodes
+			state.episodeCollection = a.buildEpisodeCollection(state.episodes)
 		}
 		a.router.SetState(state)
 	}
@@ -60,6 +74,37 @@ func (a *App) drawShowDetails(u *goi.UI, showId string) {
 			return
 		}
 		state.episodes = newEpisodes.Episodes
+		state.episodeCollection = a.buildEpisodeCollection(state.episodes)
+	}
+
+	if state.episodes == nil || state.episodeCollection == nil {
+		return
+	}
+
+	result := drawGrid(u, state.episodeCollection, &state.selectedEpisode, func(u *goi.UI, cc goi.CollectionCell) {
+		var episode localstream.EpisodeInfo
+		for _, e := range state.episodes {
+			if e.ID == cc.Item.ID {
+				episode = e
+				break
+			}
+		}
+		if episode.MediumImageUrl != "" {
+			image := a.imageCache.GetCachedWebImage(episode.MediumImageUrl)
+			u.ImageRatio(image, 3.0/2, goi.ImageContain)
+		}
+		if episode.Watchstate.Position > 0 {
+			u.Progress(float32(episode.Watchstate.Percentage) / 100)
+		}
+		u.Label(cc.Item.Label, goi.LabelStyle{
+			Align:  goi.AlignCenter,
+			Wrap:   true,
+			Height: 22,
+		})
+	})
+
+	if result.Activated != "" {
+		fmt.Println("Open episode", result.Activated)
 	}
 }
 
@@ -85,8 +130,10 @@ func (a *App) drawShows(u *goi.UI) {
 		u.Theme.Gap = 0
 		show := a.lclient.Show(cc.Item.ID)
 		if show != nil {
-			image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageContain)
+			if show.MediumImageUrl != "" {
+				image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
+				u.ImageRatio(image, 2.0/3, goi.ImageContain)
+			}
 		}
 		u.Label(cc.Item.Label, goi.LabelStyle{
 			Align:  goi.AlignCenter,
