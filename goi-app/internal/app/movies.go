@@ -95,8 +95,10 @@ func (a *App) drawMovies(u *goi.UI) {
 		u.Theme.Gap = 0
 		movie := a.lclient.Movie(cc.Item.ID)
 		if movie != nil {
-			image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageContain)
+			if movie.MediumImageUrl != "" {
+				image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
+				u.ImageRatio(image, 2.0/3, goi.ImageContain)
+			}
 			if movie.Position > 0 {
 				u.Progress(float32(movie.Percentage) / 100)
 			}
