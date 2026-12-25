@@ -56,7 +56,10 @@ func (a *App) drawMovieDetails(u *goi.UI, movieId string) {
 		u.Label("Movie not found.")
 		return
 	}
-	if u.Button("play_movie", "Player", u.PrimaryButton()) {
+	u.Label(movie.Name)
+	u.Label(movie.Description)
+	split := u.Split(goi.Fixed(200))
+	if split[0].Button("play_movie", "Player", u.PrimaryButton()) {
 		url := a.lclient.GetMoviePlaybackUrl(movie.ID)
 		player, err := video.Open(url)
 		if err != nil {
