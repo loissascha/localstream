@@ -17,8 +17,8 @@ type homeState struct {
 	continueMoviesCollection []goi.CollectionItem
 	continueMovieSelected    goi.Selection
 
-	recentShows        []goi.CollectionItem
-	selectedRecentShow goi.Selection
+	selectedRecentShow  goi.Selection
+	selectedRecentMovie goi.Selection
 }
 
 func (a *App) drawHome(u *goi.UI) {
@@ -56,26 +56,6 @@ func (a *App) drawHome(u *goi.UI) {
 		}
 		state.continueMoviesCollection = newCollection
 
-		// calculate most recent shows
-		shows, _ := a.lclient.Shows()
-		slices.SortFunc(shows, func(a, b *localstream.ShowInfo) int {
-			if a.CreatedAt.Before(b.CreatedAt) {
-				return 1
-			}
-			if b.CreatedAt.Before(a.CreatedAt) {
-				return -1
-			}
-			return 0
-		})
-		shows = shows[:min(len(shows), 10)]
-		newShows := []goi.CollectionItem{}
-		for _, show := range shows {
-			newShows = append(newShows, goi.CollectionItem{
-				ID: show.ID,
-			})
-		}
-		state.recentShows = newShows
-
 		a.router.SetState(state)
 	}
 
@@ -110,7 +90,7 @@ func (a *App) drawHome(u *goi.UI) {
 	})
 
 	u.Label("Continue Movies")
-	drawGrid(u, "continue_movies_grid", goi.AutoHeight, state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	result := drawGrid(u, "continue_movies_grid", goi.AutoHeight, state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.MovieWatchstateResponse
 		for _, r := range state.continueMoviesResult {
 			if r.ID == cc.Item.ID {
@@ -129,7 +109,7 @@ func (a *App) drawHome(u *goi.UI) {
 		u.Label(result.MovieInfo.Name, goi.LabelStyle{
 			Align:    goi.AlignCenter,
 			Wrap:     true,
-			Height:   26,
+			Height:   24,
 			FontSize: 18,
 		})
 		u.Label(fmt.Sprintf("%d", result.MovieInfo.Year), goi.LabelStyle{
@@ -139,8 +119,41 @@ func (a *App) drawHome(u *goi.UI) {
 		})
 	})
 
+	if result.Activated != "" {
+		var res localstream.MovieWatchstateResponse
+		for _, r := range state.continueMoviesResult {
+			if r.ID == result.Activated {
+				res = r
+				break
+			}
+		}
+		movie := a.lclient.Movie(res.MovieInfo.ID)
+		if movie != nil {
+			a.openMovieID(movie.ID)
+		}
+	}
+
+	// calculate most recent shows
+	shows, _ := a.lclient.Shows()
+	slices.SortFunc(shows, func(a, b *localstream.ShowInfo) int {
+		if a.CreatedAt.Before(b.CreatedAt) {
+			return 1
+		}
+		if b.CreatedAt.Before(a.CreatedAt) {
+			return -1
+		}
+		return 0
+	})
+	shows = shows[:min(len(shows), 10)]
+	newShows := []goi.CollectionItem{}
+	for _, show := range shows {
+		newShows = append(newShows, goi.CollectionItem{
+			ID: show.ID,
+		})
+	}
+
 	u.Label("Recent Shows")
-	drawGrid(u, "recent_show_grid", goi.AutoHeight, state.recentShows, &state.selectedRecentShow, func(u *goi.UI, cc goi.CollectionCell) {
+	drawGrid(u, "recent_show_grid", goi.AutoHeight, newShows, &state.selectedRecentShow, func(u *goi.UI, cc goi.CollectionCell) {
 		show := a.lclient.Show(cc.Item.ID)
 		if show == nil {
 			u.Label("show not found")
@@ -157,5 +170,43 @@ func (a *App) drawHome(u *goi.UI) {
 		})
 	})
 
+	// calculate most recent movies
+	movies, _ := a.lclient.Movies()
+	slices.SortFunc(movies, func(a, b *localstream.MovieInfo) int {
+		if a.CreatedAt.Before(b.CreatedAt) {
+			return 1
+		}
+		if b.CreatedAt.Before(a.CreatedAt) {
+			return -1
+		}
+		return 0
+	})
+	movies = movies[:min(len(movies), 10)]
+	newMovies := []goi.CollectionItem{}
+	for _, movie := range movies {
+		newMovies = append(newMovies, goi.CollectionItem{
+			ID: movie.ID,
+		})
+	}
+
 	u.Label("Recent Movies")
+	drawGrid(u, "recent_movies_grid", goi.AutoHeight, newMovies, &state.selectedRecentMovie, func(u *goi.UI, cc goi.CollectionCell) {
+		movie := a.lclient.Movie(cc.Item.ID)
+		if movie == nil {
+			u.Label("movie not found")
+			return
+		}
+		if movie.MediumImageUrl != "" {
+			image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
+			u.ImageRatio(image, 2.0/3, goi.ImageContain)
+		}
+		if movie.Position > 0 {
+			u.Progress(float32(movie.Percentage) / 100)
+		}
+		u.Label(movie.Name, goi.LabelStyle{
+			Align:  goi.AlignCenter,
+			Wrap:   true,
+			Height: 22,
+		})
+	})
 }

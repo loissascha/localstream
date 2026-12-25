@@ -14,7 +14,7 @@ import (
 const (
 	PathServerSelection  = "/server-selection"
 	PathProfileSelection = "/profile-selection"
-	PathHome             = "/home"
+	PathHome             = "/"
 	PathShows            = "/shows"
 	PathMovies           = "/movies"
 	PathCollections      = "/collections"
