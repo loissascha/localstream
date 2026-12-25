@@ -81,7 +81,7 @@ func (a *App) drawShowDetails(u *goi.UI, showId string) {
 		return
 	}
 
-	result := drawGrid(u, state.episodeCollection, &state.selectedEpisode, func(u *goi.UI, cc goi.CollectionCell) {
+	result := drawGrid(u, "episodes_grid", state.episodeCollection, &state.selectedEpisode, func(u *goi.UI, cc goi.CollectionCell) {
 		var episode localstream.EpisodeInfo
 		for _, e := range state.episodes {
 			if e.ID == cc.Item.ID {

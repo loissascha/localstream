@@ -4,7 +4,7 @@ import (
 	"github.com/loissascha/goi"
 )
 
-func drawGrid(u *goi.UI, collection []goi.CollectionItem, selection *goi.Selection, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
+func drawGrid(u *goi.UI, gridId string, collection []goi.CollectionItem, selection *goi.Selection, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
 
 	// fmt.Println("current width:", u.Width)
 
@@ -19,7 +19,7 @@ func drawGrid(u *goi.UI, collection []goi.CollectionItem, selection *goi.Selecti
 
 	surface := u.Theme.Surface
 	u.Theme.Surface = u.Theme.Background
-	result := u.GridView("show_elements_grid", collection, selection, u.AvailableHeight(), goi.CollectionOptions{
+	result := u.GridView(gridId, collection, selection, u.AvailableHeight(), goi.CollectionOptions{
 		ActivateOnSingleClick: true,
 		AutoRowHeight:         true,
 		MinCellWidth:          float32(GridMinCellWidth),

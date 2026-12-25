@@ -25,7 +25,7 @@ func (a *App) drawShows(u *goi.UI) {
 		a.buildShowsCollection(shows, revision)
 	}
 
-	result := drawGrid(u, a.showCollection, &a.selectedShowElement, func(u *goi.UI, cc goi.CollectionCell) {
+	result := drawGrid(u, "shows_grid", a.showCollection, &a.selectedShowElement, func(u *goi.UI, cc goi.CollectionCell) {
 		u.Theme.Gap = 0
 		show := a.lclient.Show(cc.Item.ID)
 		if show != nil {

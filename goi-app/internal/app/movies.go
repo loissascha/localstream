@@ -25,7 +25,7 @@ func (a *App) drawMovies(u *goi.UI) {
 		a.buildMovieCollection(movies, revision)
 	}
 
-	result := drawGrid(u, a.movieCollection, &a.selectedMovieElement, func(u *goi.UI, cc goi.CollectionCell) {
+	result := drawGrid(u, "movies_grid", a.movieCollection, &a.selectedMovieElement, func(u *goi.UI, cc goi.CollectionCell) {
 		u.Theme.Gap = 0
 		movie := a.lclient.Movie(cc.Item.ID)
 		if movie != nil {
