@@ -71,7 +71,7 @@ func (a *App) draw(u *goi.UI) {
 	case PathHome:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
-			u.Label("Home")
+			a.drawHome(u)
 		})
 	case PathShows:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
