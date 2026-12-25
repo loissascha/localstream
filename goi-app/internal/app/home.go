@@ -57,7 +57,7 @@ func (a *App) drawHome(u *goi.UI) {
 	}
 
 	u.Label("Continue Shows")
-	drawGrid(u, "continue_shows_grid", state.continueShowsCollection, &state.continueShowsSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	drawGrid(u, "continue_shows_grid", 300, state.continueShowsCollection, &state.continueShowsSelected, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.EpisodeWatchstateResponse
 		for _, r := range state.continueShowsResult {
 			if r.ID == cc.Item.ID {
@@ -88,7 +88,7 @@ func (a *App) drawHome(u *goi.UI) {
 
 	u.Label("Continue Movies")
 	fmt.Println("drawing movies", len(state.continueMoviesCollection))
-	drawGrid(u, "continue_movies_grid", state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	drawGrid(u, "continue_movies_grid", 300, state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.MovieWatchstateResponse
 		for _, r := range state.continueMoviesResult {
 			if r.ID == cc.Item.ID {
