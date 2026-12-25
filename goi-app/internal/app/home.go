@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
@@ -15,6 +16,9 @@ type homeState struct {
 	continueMoviesResult     []localstream.MovieWatchstateResponse
 	continueMoviesCollection []goi.CollectionItem
 	continueMovieSelected    goi.Selection
+
+	recentShows        []goi.CollectionItem
+	selectedRecentShow goi.Selection
 }
 
 func (a *App) drawHome(u *goi.UI) {
@@ -51,13 +55,32 @@ func (a *App) drawHome(u *goi.UI) {
 			})
 		}
 		state.continueMoviesCollection = newCollection
-		fmt.Println("continue movies", state.continueMoviesResult, state.continueMoviesCollection)
+
+		// calculate most recent shows
+		shows, _ := a.lclient.Shows()
+		slices.SortFunc(shows, func(a, b *localstream.ShowInfo) int {
+			if a.CreatedAt.Before(b.CreatedAt) {
+				return 1
+			}
+			if b.CreatedAt.Before(a.CreatedAt) {
+				return -1
+			}
+			return 0
+		})
+		shows = shows[:min(len(shows), 10)]
+		newShows := []goi.CollectionItem{}
+		for _, show := range shows {
+			newShows = append(newShows, goi.CollectionItem{
+				ID: show.ID,
+			})
+		}
+		state.recentShows = newShows
 
 		a.router.SetState(state)
 	}
 
 	u.Label("Continue Shows")
-	drawGrid(u, "continue_shows_grid", 300, state.continueShowsCollection, &state.continueShowsSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	drawGrid(u, "continue_shows_grid", goi.AutoHeight, state.continueShowsCollection, &state.continueShowsSelected, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.EpisodeWatchstateResponse
 		for _, r := range state.continueShowsResult {
 			if r.ID == cc.Item.ID {
@@ -87,8 +110,7 @@ func (a *App) drawHome(u *goi.UI) {
 	})
 
 	u.Label("Continue Movies")
-	fmt.Println("drawing movies", len(state.continueMoviesCollection))
-	drawGrid(u, "continue_movies_grid", 300, state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	drawGrid(u, "continue_movies_grid", goi.AutoHeight, state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.MovieWatchstateResponse
 		for _, r := range state.continueMoviesResult {
 			if r.ID == cc.Item.ID {
@@ -100,11 +122,9 @@ func (a *App) drawHome(u *goi.UI) {
 		if result.MovieInfo.MediumImageUrl != "" {
 			image := a.imageCache.GetCachedWebImage(result.MovieInfo.MediumImageUrl)
 			u.ImageRatio(image, 2.0/3, goi.ImageContain)
-			fmt.Println("draw image movie")
 		}
 		if result.Position > 0 {
 			u.Progress(float32(result.Percentage) / 100)
-			fmt.Println("draw progress movie")
 		}
 		u.Label(result.MovieInfo.Name, goi.LabelStyle{
 			Align:    goi.AlignCenter,
@@ -117,9 +137,25 @@ func (a *App) drawHome(u *goi.UI) {
 			Wrap:   true,
 			Height: 22,
 		})
-		fmt.Println("finished draw movie")
 	})
 
 	u.Label("Recent Shows")
+	drawGrid(u, "recent_show_grid", goi.AutoHeight, state.recentShows, &state.selectedRecentShow, func(u *goi.UI, cc goi.CollectionCell) {
+		show := a.lclient.Show(cc.Item.ID)
+		if show == nil {
+			u.Label("show not found")
+			return
+		}
+		if show.MediumImageUrl != "" {
+			image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
+			u.ImageRatio(image, 2.0/3, goi.ImageContain)
+		}
+		u.Label(show.Name, goi.LabelStyle{
+			Align:  goi.AlignCenter,
+			Wrap:   true,
+			Height: 22,
+		})
+	})
+
 	u.Label("Recent Movies")
 }
