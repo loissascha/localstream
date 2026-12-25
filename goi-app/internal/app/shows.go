@@ -20,7 +20,7 @@ func (a *App) buildEpisodeCollection(episodes []localstream.EpisodeInfo) []goi.C
 	for _, e := range episodes {
 		items = append(items, goi.CollectionItem{
 			ID:    e.ID,
-			Label: e.Name,
+			Label: fmt.Sprintf("E%d: %s", e.Number, e.Name),
 		})
 	}
 	return items
