@@ -75,6 +75,49 @@ func TestHomeGridFocus(t *testing.T) {
 	}
 }
 
+func TestHomeHighlightFollowsFocus(t *testing.T) {
+	var shows, movies goi.Selection
+	var highlighted []string
+	window, draw := tvWindow(t, func(u *goi.UI) {
+		highlighted = nil
+		u.Button("tabs", "Home")
+		cell := func(u *goi.UI, c goi.CollectionCell) {
+			if c.Selected {
+				highlighted = append(highlighted, c.Item.ID)
+			}
+			u.Space(60)
+		}
+		drawHomeGrid(u, "shows", []goi.CollectionItem{{ID: "a"}, {ID: "b"}}, &shows, cell)
+		drawHomeGrid(u, "movies", []goi.CollectionItem{{ID: "c"}}, &movies, cell)
+		u.Button("end", "End")
+	})
+	check := func(want string) {
+		t.Helper()
+		draw()
+		if want == "" && len(highlighted) == 0 {
+			return
+		}
+		if len(highlighted) != 1 || highlighted[0] != want {
+			t.Fatalf("highlighted %v, want %q", highlighted, want)
+		}
+	}
+	check("")
+	window.Press(goi.KeyTab, 0)
+	check("")
+	window.Press(goi.KeyTab, 0)
+	check("a")
+	window.Press(goi.KeyRight, 0)
+	check("b")
+	window.Press(goi.KeyTab, 0)
+	check("c")
+	window.Press(goi.KeyTab, 0)
+	check("")
+	window.Press(goi.KeyTab, goi.ModShift)
+	check("c")
+	window.Press(goi.KeyTab, goi.ModShift)
+	check("b")
+}
+
 func TestPlayerInitialFocus(t *testing.T) {
 	a := &App{router: goi.NewRouter("/shows/watch/test")}
 	// A zero player lets the controls render without starting a decoder.

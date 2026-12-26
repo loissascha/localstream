@@ -44,9 +44,15 @@ func drawHomeGrid(u *goi.UI, id string, items []goi.CollectionItem, selection *g
 }
 
 func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.CollectionItem, selection *goi.Selection, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
+	// Keep the cursor for re-entry, but only paint selection in the active grid.
+	focused := u.Focused(gridId)
+	visible := *selection
+	if !focused {
+		visible.IDs = nil
+	}
 	surface := u.Theme.Surface
 	u.Theme.Surface = u.Theme.Background
-	result := u.GridView(gridId, collection, selection, height, goi.CollectionOptions{
+	result := u.GridView(gridId, collection, &visible, height, goi.CollectionOptions{
 		ActivateOnSingleClick: true,
 		AutoRowHeight:         true,
 		MinCellWidth:          gridMinCellWidth(u.Width, u.Height),
@@ -58,5 +64,12 @@ func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.Collect
 		Layout: layout,
 	})
 	u.Theme.Surface = surface
+	if focused || result.Changed {
+		*selection = visible
+	}
+	// D-pad edge moves can transfer focus during GridView's input handling.
+	if focused != u.Focused(gridId) {
+		u.RequestRedraw()
+	}
 	return result
 }
