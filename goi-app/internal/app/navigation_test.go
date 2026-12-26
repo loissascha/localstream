@@ -3,6 +3,7 @@
 package app
 
 import (
+	"fmt"
 	"strconv"
 	"testing"
 
@@ -48,14 +49,20 @@ func TestPosterGridPrefetch(t *testing.T) {
 			u.Button("tabs", "Movies")
 			u.Space(50) // Leave room for one complete row and part of the second.
 			a.drawPosterGrid(u, "movies", grid, 32, 1, func(i int) poster {
-				id := strconv.Itoa(i)
-				return poster{id: id, title: id, url: id}
+				// Supply the catalog in reverse order with mixed-case titles.
+				n := 31 - i
+				id := strconv.Itoa(n)
+				title := fmt.Sprintf("%s %02d", []string{"Film", "film"}[n%2], n)
+				return poster{id: id, title: title, url: id}
 			})
 		})
 	})
 	draw()
 	draw()
 	draw()
+	if grid.items[0].ID != "0" || grid.items[1].ID != "1" || grid.items[31].ID != "31" {
+		t.Fatalf("expected case-insensitive title order, got %v", grid.items)
+	}
 	if len(grid.nearby) != 6 || grid.nearby[0] != "12" || grid.nearby[5] != "17" {
 		t.Fatalf("expected only the third row, got %v", grid.nearby)
 	}
