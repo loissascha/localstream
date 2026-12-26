@@ -1,0 +1,97 @@
+//go:build !sdl3
+
+package app
+
+import (
+	"strconv"
+	"testing"
+
+	"github.com/loissascha/goi"
+	"github.com/loissascha/goi/video"
+)
+
+func tvWindow(t *testing.T, draw func(*goi.UI)) (*goi.Headless, func()) {
+	t.Helper()
+	theme := goi.Dark()
+	theme.Padding = 0
+	window, err := goi.NewHeadless(goi.HeadlessOptions{Width: 960, Height: 540, Theme: &theme}, draw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(window.Close)
+	return window, func() {
+		t.Helper()
+		if _, err := window.Draw(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestHomeGridFocus(t *testing.T) {
+	var items []goi.CollectionItem
+	for i := range 8 {
+		items = append(items, goi.CollectionItem{ID: strconv.Itoa(i)})
+	}
+	var selected goi.Selection
+	var top float32
+	var activated string
+	window, draw := tvWindow(t, func(u *goi.UI) {
+		Padding(u, 16, func(u *goi.UI) {
+			u.Button("tabs", "Home")
+			u.Label("Continue Shows")
+			result := drawHomeGrid(u, "shows", items, &selected, func(u *goi.UI, cell goi.CollectionCell) {
+				if cell.Item.ID == "0" {
+					top = cell.Bounds.Y
+				}
+				u.Space(300)
+			})
+			activated = result.Activated
+			u.Space(600)
+		})
+	})
+	draw()
+	draw()
+	start := top
+	window.Press(goi.KeyTab, 0)
+	draw()
+	window.Press(goi.KeyTab, 0)
+	draw()
+	draw()
+	if top != start || selected.Cursor != "0" {
+		t.Fatalf("first row moved from %v to %v, cursor %q", start, top, selected.Cursor)
+	}
+	window.Press(goi.KeyRight, 0)
+	draw()
+	window.Press(goi.KeyTab, 0)
+	draw()
+	draw()
+	if selected.Cursor != "7" {
+		t.Fatalf("expected second column in next row, got %q", selected.Cursor)
+	}
+	window.Press(goi.KeyEnter, 0)
+	draw()
+	if activated != "7" {
+		t.Fatalf("activated %q", activated)
+	}
+}
+
+func TestPlayerInitialFocus(t *testing.T) {
+	a := &App{router: goi.NewRouter("/shows/watch/test")}
+	// A zero player lets the controls render without starting a decoder.
+	player := &video.Player{}
+	var play, forward bool
+	window, draw := tvWindow(t, func(u *goi.UI) {
+		a.drawVideoOverlay(u, player, "Test", func() {}, func() {})
+		play, forward = u.Focused("play"), u.Focused("forward")
+	})
+	draw()
+	if !play {
+		t.Fatal("Play did not receive initial focus")
+	}
+	window.Press(goi.KeyTab, 0)
+	draw()
+	draw()
+	if !forward {
+		t.Fatal("player did not keep focus on the next control")
+	}
+}

@@ -10,15 +10,16 @@ import (
 )
 
 type videoOverlayState struct {
-	activity uint64
-	hideAt   time.Time
-	volume   float32
+	activity  uint64
+	hideAt    time.Time
+	volume    float32
+	focusPlay bool
 }
 
 func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string, homeAction func(), backAction func()) {
 	overlay, _ := a.router.State().(*videoOverlayState)
 	if overlay == nil {
-		overlay = &videoOverlayState{volume: 1}
+		overlay = &videoOverlayState{volume: 1, focusPlay: true}
 		a.router.SetState(overlay)
 	}
 
@@ -181,6 +182,10 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 				play = "Pause"
 			}
 			buttons := transport.Columns(3)
+			if overlay.focusPlay {
+				buttons[1].Focus("play")
+				overlay.focusPlay = false
+			}
 			if buttons[0].Button("back", "-10 s", u.GhostButton()) || u.KeyPressed('J') {
 				player.Seek(s.Position - 10*time.Second)
 			}
