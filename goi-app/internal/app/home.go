@@ -60,7 +60,7 @@ func (a *App) drawHome(u *goi.UI) {
 	}
 
 	u.Label("Continue Shows")
-	showsResult := drawGrid(u, "continue_shows_grid", goi.AutoHeight, state.continueShowsCollection, &state.continueShowsSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	showsResult := drawHomeGrid(u, "continue_shows_grid", state.continueShowsCollection, &state.continueShowsSelected, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.EpisodeWatchstateResponse
 		for _, r := range state.continueShowsResult {
 			if r.ID == cc.Item.ID {
@@ -77,15 +77,19 @@ func (a *App) drawHome(u *goi.UI) {
 			u.Progress(float32(result.Percentage) / 100)
 		}
 		u.Label(result.ShowInfo.Name, goi.LabelStyle{
+			MaxLines: 2,
+			Ellipsis: true,
 			Align:    goi.AlignCenter,
 			Wrap:     true,
 			Height:   26,
 			FontSize: 18,
 		})
 		u.Label(fmt.Sprintf("S%d:E%d %s", result.SeasonInfo.Number, result.EpisodeInfo.Number, result.EpisodeInfo.Name), goi.LabelStyle{
-			Align:  goi.AlignCenter,
-			Wrap:   true,
-			Height: 22,
+			MaxLines: 2,
+			Ellipsis: true,
+			Align:    goi.AlignCenter,
+			Wrap:     true,
+			Height:   22,
 		})
 	})
 
@@ -99,7 +103,7 @@ func (a *App) drawHome(u *goi.UI) {
 	}
 
 	u.Label("Continue Movies")
-	result := drawGrid(u, "continue_movies_grid", goi.AutoHeight, state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	result := drawHomeGrid(u, "continue_movies_grid", state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.MovieWatchstateResponse
 		for _, r := range state.continueMoviesResult {
 			if r.ID == cc.Item.ID {
@@ -116,6 +120,8 @@ func (a *App) drawHome(u *goi.UI) {
 			u.Progress(float32(result.Percentage) / 100)
 		}
 		u.Label(result.MovieInfo.Name, goi.LabelStyle{
+			MaxLines: 2,
+			Ellipsis: true,
 			Align:    goi.AlignCenter,
 			Wrap:     true,
 			Height:   24,
@@ -162,7 +168,7 @@ func (a *App) drawHome(u *goi.UI) {
 	}
 
 	u.Label("Recent Shows")
-	result = drawGrid(u, "recent_show_grid", goi.AutoHeight, newShows, &state.selectedRecentShow, func(u *goi.UI, cc goi.CollectionCell) {
+	result = drawHomeGrid(u, "recent_show_grid", newShows, &state.selectedRecentShow, func(u *goi.UI, cc goi.CollectionCell) {
 		show := a.lclient.Show(cc.Item.ID)
 		if show == nil {
 			u.Label("show not found")
@@ -173,9 +179,11 @@ func (a *App) drawHome(u *goi.UI) {
 			u.ImageRatio(image, 2.0/3, goi.ImageContain)
 		}
 		u.Label(show.Name, goi.LabelStyle{
-			Align:  goi.AlignCenter,
-			Wrap:   true,
-			Height: 22,
+			MaxLines: 2,
+			Ellipsis: true,
+			Align:    goi.AlignCenter,
+			Wrap:     true,
+			Height:   22,
 		})
 	})
 
@@ -203,7 +211,7 @@ func (a *App) drawHome(u *goi.UI) {
 	}
 
 	u.Label("Recent Movies")
-	result = drawGrid(u, "recent_movies_grid", goi.AutoHeight, newMovies, &state.selectedRecentMovie, func(u *goi.UI, cc goi.CollectionCell) {
+	result = drawHomeGrid(u, "recent_movies_grid", newMovies, &state.selectedRecentMovie, func(u *goi.UI, cc goi.CollectionCell) {
 		movie := a.lclient.Movie(cc.Item.ID)
 		if movie == nil {
 			u.Label("movie not found")
@@ -217,9 +225,11 @@ func (a *App) drawHome(u *goi.UI) {
 			u.Progress(float32(movie.Percentage) / 100)
 		}
 		u.Label(movie.Name, goi.LabelStyle{
-			Align:  goi.AlignCenter,
-			Wrap:   true,
-			Height: 22,
+			MaxLines: 2,
+			Ellipsis: true,
+			Align:    goi.AlignCenter,
+			Wrap:     true,
+			Height:   22,
 		})
 	})
 
