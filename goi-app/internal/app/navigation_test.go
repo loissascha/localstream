@@ -27,6 +27,18 @@ func tvWindow(t *testing.T, draw func(*goi.UI)) (*goi.Headless, func()) {
 	}
 }
 
+func TestGridLabelSizing(t *testing.T) {
+	for _, tc := range []struct{ height, size, line float32 }{
+		{360, 14, 19}, {540, 14, 19}, {720, 15, 20.5}, {1080, 16, 22},
+	} {
+		label := gridLabelStyle(tc.height, 16, 22, 2)
+		title := gridLabelStyle(tc.height, 18, 26, 2)
+		if label.FontSize != tc.size || label.Height != tc.line || title.FontSize != tc.size+2 {
+			t.Errorf("height %v: label %v/%v, title %v", tc.height, label.FontSize, label.Height, title.FontSize)
+		}
+	}
+}
+
 func TestHomeGridFocus(t *testing.T) {
 	var items []goi.CollectionItem
 	for i := range 8 {

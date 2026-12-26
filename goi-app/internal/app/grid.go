@@ -7,6 +7,19 @@ import (
 	"github.com/loissascha/goi"
 )
 
+func gridLabelStyle(windowHeight, fontSize, lineHeight float32, maxLines int) goi.LabelStyle {
+	// Reduce labels by up to 2 dp at 540 dp, keeping desktop sizes at 900 dp.
+	reduction := max(0, min(2, (900-windowHeight)/180))
+	return goi.LabelStyle{
+		FontSize: fontSize - reduction,
+		Height:   lineHeight - 1.5*reduction,
+		Align:    goi.AlignCenter,
+		Wrap:     true,
+		MaxLines: maxLines,
+		Ellipsis: maxLines > 0,
+	}
+}
+
 func gridMinCellWidth(width, height float32) float32 {
 	if width < 450 {
 		return 150

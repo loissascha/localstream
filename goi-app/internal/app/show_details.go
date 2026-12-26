@@ -96,11 +96,7 @@ func (a *App) drawShowDetails(u *goi.UI, showId string) {
 		if episode.Watchstate.Position > 0 {
 			u.Progress(float32(episode.Watchstate.Percentage) / 100)
 		}
-		u.Label(cc.Item.Label, goi.LabelStyle{
-			Align:  goi.AlignCenter,
-			Wrap:   true,
-			Height: 22,
-		})
+		u.Label(cc.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 0))
 	})
 
 	if result.Activated != "" {

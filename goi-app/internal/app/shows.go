@@ -34,11 +34,7 @@ func (a *App) drawShows(u *goi.UI) {
 				u.ImageRatio(image, 2.0/3, goi.ImageContain)
 			}
 		}
-		u.Label(cc.Item.Label, goi.LabelStyle{
-			Align:  goi.AlignCenter,
-			Wrap:   true,
-			Height: 22,
-		})
+		u.Label(cc.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 0))
 	})
 
 	if result.Activated != "" {

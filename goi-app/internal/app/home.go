@@ -76,21 +76,9 @@ func (a *App) drawHome(u *goi.UI) {
 		if result.Position > 0 {
 			u.Progress(float32(result.Percentage) / 100)
 		}
-		u.Label(result.ShowInfo.Name, goi.LabelStyle{
-			MaxLines: 2,
-			Ellipsis: true,
-			Align:    goi.AlignCenter,
-			Wrap:     true,
-			Height:   26,
-			FontSize: 18,
-		})
-		u.Label(fmt.Sprintf("S%d:E%d %s", result.SeasonInfo.Number, result.EpisodeInfo.Number, result.EpisodeInfo.Name), goi.LabelStyle{
-			MaxLines: 2,
-			Ellipsis: true,
-			Align:    goi.AlignCenter,
-			Wrap:     true,
-			Height:   22,
-		})
+		u.Label(result.ShowInfo.Name, gridLabelStyle(u.Height, 18, 26, 2))
+		episode := fmt.Sprintf("S%d:E%d %s", result.SeasonInfo.Number, result.EpisodeInfo.Number, result.EpisodeInfo.Name)
+		u.Label(episode, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 	})
 
 	if showsResult.Activated != "" {
@@ -119,19 +107,8 @@ func (a *App) drawHome(u *goi.UI) {
 		if result.Position > 0 {
 			u.Progress(float32(result.Percentage) / 100)
 		}
-		u.Label(result.MovieInfo.Name, goi.LabelStyle{
-			MaxLines: 2,
-			Ellipsis: true,
-			Align:    goi.AlignCenter,
-			Wrap:     true,
-			Height:   24,
-			FontSize: 18,
-		})
-		u.Label(fmt.Sprintf("%d", result.MovieInfo.Year), goi.LabelStyle{
-			Align:  goi.AlignCenter,
-			Wrap:   true,
-			Height: 22,
-		})
+		u.Label(result.MovieInfo.Name, gridLabelStyle(u.Height, 18, 24, 2))
+		u.Label(fmt.Sprintf("%d", result.MovieInfo.Year), gridLabelStyle(u.Height, u.Theme.FontSize, 22, 0))
 	})
 
 	if result.Activated != "" {
@@ -178,13 +155,7 @@ func (a *App) drawHome(u *goi.UI) {
 			image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
 			u.ImageRatio(image, 2.0/3, goi.ImageContain)
 		}
-		u.Label(show.Name, goi.LabelStyle{
-			MaxLines: 2,
-			Ellipsis: true,
-			Align:    goi.AlignCenter,
-			Wrap:     true,
-			Height:   22,
-		})
+		u.Label(show.Name, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 	})
 
 	if result.Activated != "" {
@@ -224,13 +195,7 @@ func (a *App) drawHome(u *goi.UI) {
 		if movie.Position > 0 {
 			u.Progress(float32(movie.Percentage) / 100)
 		}
-		u.Label(movie.Name, goi.LabelStyle{
-			MaxLines: 2,
-			Ellipsis: true,
-			Align:    goi.AlignCenter,
-			Wrap:     true,
-			Height:   22,
-		})
+		u.Label(movie.Name, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 	})
 
 	if result.Activated != "" {

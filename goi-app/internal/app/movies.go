@@ -37,11 +37,7 @@ func (a *App) drawMovies(u *goi.UI) {
 				u.Progress(float32(movie.Percentage) / 100)
 			}
 		}
-		u.Label(cc.Item.Label, goi.LabelStyle{
-			Align:  goi.AlignCenter,
-			Wrap:   true,
-			Height: 22,
-		})
+		u.Label(cc.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 0))
 	})
 
 	if result.Activated != "" {
