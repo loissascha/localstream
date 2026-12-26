@@ -27,15 +27,8 @@ type App struct {
 
 	imageCache *cache.ImageCache
 
-	// collections for grid views
-	movieCollection         []goi.CollectionItem
-	movieCollectionRevision uint64
-	showCollection          []goi.CollectionItem
-	showCollectionRevision  uint64
-
-	// selected elements
-	selectedShowElement  goi.Selection
-	selectedMovieElement goi.Selection
+	movieGrid posterGrid
+	showGrid  posterGrid
 
 	// video playback
 	playback *playback
@@ -43,16 +36,17 @@ type App struct {
 
 func NewApp(c *config.Config, router *goi.Router) *App {
 	return &App{
-		config:          c,
-		router:          router,
-		movieCollection: []goi.CollectionItem{},
-		showCollection:  []goi.CollectionItem{},
+		config: c,
+		router: router,
 	}
 }
 
 func (a *App) draw(u *goi.UI) {
 	if a.imageCache == nil {
 		a.imageCache = cache.NewImageCache(3, u.Waker())
+	}
+	if a.router.Changed() {
+		a.imageCache.Prefetch(nil)
 	}
 	u.Theme.Padding = 16
 	if a.playback != nil && a.router.Path() != a.playback.path {

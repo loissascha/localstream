@@ -8,6 +8,7 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/goi/video"
+	"github.com/loissascha/localstream/goi-app/internal/cache"
 )
 
 func tvWindow(t *testing.T, draw func(*goi.UI)) (*goi.Headless, func()) {
@@ -36,6 +37,45 @@ func TestGridLabelSizing(t *testing.T) {
 		if label.FontSize != tc.size || label.Height != tc.line || title.FontSize != tc.size+2 {
 			t.Errorf("height %v: label %v/%v, title %v", tc.height, label.FontSize, label.Height, title.FontSize)
 		}
+	}
+}
+
+func TestPosterGridPrefetch(t *testing.T) {
+	a := &App{imageCache: cache.NewImageCache(0, goi.Waker{})}
+	grid := &a.movieGrid
+	window, draw := tvWindow(t, func(u *goi.UI) {
+		Padding(u, 16, func(u *goi.UI) {
+			u.Button("tabs", "Movies")
+			u.Space(50) // Leave room for one complete row and part of the second.
+			a.drawPosterGrid(u, "movies", grid, 32, 1, func(i int) poster {
+				id := strconv.Itoa(i)
+				return poster{id: id, title: id, url: id}
+			})
+		})
+	})
+	draw()
+	draw()
+	draw()
+	if len(grid.nearby) != 6 || grid.nearby[0] != "12" || grid.nearby[5] != "17" {
+		t.Fatalf("expected only the third row, got %v", grid.nearby)
+	}
+	window.Press(goi.KeyTab, 0)
+	draw()
+	window.Press(goi.KeyTab, 0)
+	draw()
+	for range 3 {
+		window.Press(goi.KeyDown, 0)
+		draw()
+		draw()
+	}
+	if len(grid.nearby) != 12 || grid.nearby[0] != "6" || grid.nearby[6] != "24" {
+		t.Fatalf("expected rows above and below, got %v", grid.nearby)
+	}
+	window.Press(goi.KeyEnd, 0)
+	draw()
+	draw()
+	if len(grid.nearby) != 6 || grid.nearby[0] != "18" {
+		t.Fatalf("expected only the row above the last two rows, got %v", grid.nearby)
 	}
 }
 

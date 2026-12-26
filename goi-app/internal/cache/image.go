@@ -18,12 +18,14 @@ type imageCacheEntry struct {
 type ImageCache struct {
 	mu       sync.Mutex
 	cache    map[string]*list.Element
-	loading  map[string]bool
+	loading  map[string]bool // Present while queued or running; true if a redraw is needed.
 	order    *list.List
 	capacity int
 
-	jobs  chan string
-	waker goi.Waker
+	ready    *sync.Cond
+	jobs     []string
+	prefetch []string
+	waker    goi.Waker
 }
 
 func NewImageCache(workerCount int, waker goi.Waker) *ImageCache {
@@ -32,46 +34,60 @@ func NewImageCache(workerCount int, waker goi.Waker) *ImageCache {
 		loading:  map[string]bool{},
 		order:    list.New(),
 		capacity: 100,
-		jobs:     make(chan string, 20),
 		waker:    waker,
 	}
-	imageCache.startWorkers(workerCount)
+	imageCache.ready = sync.NewCond(&imageCache.mu)
+	for range workerCount {
+		go imageCache.worker()
+	}
 	return imageCache
 }
 
-func (c *ImageCache) addJob(url string) {
+// Prefetch replaces pending background work with the current neighboring rows.
+// Only claim a URL when a worker takes it, so visible requests can jump ahead.
+func (c *ImageCache) Prefetch(urls []string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.addJobLocked(url)
-}
-
-func (c *ImageCache) addJobLocked(url string) {
-	c.loading[url] = true
-	select {
-	case c.jobs <- url:
-	default:
-		select {
-		case oldest := <-c.jobs:
-			delete(c.loading, oldest)
-		default:
+	c.prefetch = c.prefetch[:0]
+	for _, url := range urls {
+		if _, busy := c.loading[url]; url != "" && !busy && c.cache[url] == nil {
+			c.prefetch = append(c.prefetch, url)
 		}
-		c.jobs <- url
+	}
+	if len(c.prefetch) > 0 {
+		c.ready.Broadcast()
 	}
 }
 
-func (c *ImageCache) startWorkers(amount int) {
-	for i := range amount {
-		go c.worker(i, c.jobs)
+func (c *ImageCache) nextJob() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for {
+		if len(c.jobs) > 0 {
+			url := c.jobs[0]
+			c.jobs = c.jobs[1:]
+			return url
+		}
+		for len(c.prefetch) > 0 {
+			url := c.prefetch[0]
+			c.prefetch = c.prefetch[1:]
+			if _, busy := c.loading[url]; busy || c.cache[url] != nil {
+				continue
+			}
+			c.loading[url] = false
+			return url
+		}
+		c.ready.Wait()
 	}
 }
 
-func (c *ImageCache) worker(id int, jobs <-chan string) {
-	fmt.Println("worker", id, "starting to work work")
-	for job := range jobs {
+func (c *ImageCache) worker() {
+	for {
+		job := c.nextJob()
 		i, err := loadImage(job)
 
 		c.mu.Lock()
-
+		redraw := c.loading[job]
 		delete(c.loading, job)
 		if err == nil {
 			c.putLocked(job, i)
@@ -83,7 +99,9 @@ func (c *ImageCache) worker(id int, jobs <-chan string) {
 			fmt.Println("err", err)
 			continue
 		}
-		c.waker.RequestRedraw()
+		if redraw {
+			c.waker.RequestRedraw()
+		}
 	}
 }
 
@@ -149,9 +167,16 @@ func (c *ImageCache) GetCachedWebImage(imageUrl string) image.Image {
 		return i
 	}
 
-	if !c.loading[imageUrl] {
-		c.addJobLocked(imageUrl)
+	if _, busy := c.loading[imageUrl]; !busy {
+		if len(c.jobs) == 20 {
+			delete(c.loading, c.jobs[0])
+			c.jobs = c.jobs[1:]
+		}
+		c.jobs = append(c.jobs, imageUrl)
+		c.ready.Signal()
 	}
+	// A prefetch may already be decoding when this poster becomes visible.
+	c.loading[imageUrl] = true
 	return nil
 }
 
