@@ -10,14 +10,19 @@ func (a *App) drawMovieDetails(u *goi.UI, movieId string) {
 		u.Label("Movie not found.")
 		return
 	}
-	u.Label(movie.Name)
-	u.Label(movie.Description)
+	cols := u.Split(goi.Flex(1), goi.Flex(3))
+	if movie.MediumImageUrl != "" {
+		image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
+		cols[0].ImageRatio(image, 2.0/3, goi.ImageContain)
+	}
+	cols[1].Label(movie.Name)
+	cols[1].Label(movie.Description)
 	if !movie.Playable {
-		u.Label("Movie not playable")
+		cols[1].Label("Movie not playable")
 		return
 	}
-	split := u.Split(goi.Fixed(200))
-	if split[0].Button("play_movie", "Player", u.PrimaryButton()) {
+	split := cols[1].Split(goi.Fixed(200))
+	if split[0].Button("play_movie", "Play", u.PrimaryButton()) {
 		a.openMoviePlayer(movie)
 	}
 }
