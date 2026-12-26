@@ -35,6 +35,9 @@ func main() {
 		B: 114,
 		A: 255,
 	}
+	theme.Hover = goi.Color{R: 62, G: 62, B: 62, A: 255}
+	theme.Text = goi.Color{R: 245, G: 245, B: 245, A: 255}
+	theme.Muted = goi.Color{R: 180, G: 180, B: 180, A: 255}
 	theme.Padding = 0
 
 	a := goi.NewApp(goi.AppOptions{
