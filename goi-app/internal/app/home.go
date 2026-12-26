@@ -71,7 +71,7 @@ func (a *App) drawHome(u *goi.UI) {
 
 		if result.ShowInfo.MediumImageUrl != "" {
 			image := a.imageCache.GetCachedWebImage(result.ShowInfo.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageContain)
+			u.ImageRatio(image, 2.0/3, goi.ImageCover)
 		}
 		if result.Position > 0 {
 			u.Progress(float32(result.Percentage) / 100)
@@ -102,7 +102,7 @@ func (a *App) drawHome(u *goi.UI) {
 
 		if result.MovieInfo.MediumImageUrl != "" {
 			image := a.imageCache.GetCachedWebImage(result.MovieInfo.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageContain)
+			u.ImageRatio(image, 2.0/3, goi.ImageCover)
 		}
 		if result.Position > 0 {
 			u.Progress(float32(result.Percentage) / 100)
@@ -153,7 +153,7 @@ func (a *App) drawHome(u *goi.UI) {
 		}
 		if show.MediumImageUrl != "" {
 			image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageContain)
+			u.ImageRatio(image, 2.0/3, goi.ImageCover)
 		}
 		u.Label(show.Name, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 	})
@@ -190,7 +190,7 @@ func (a *App) drawHome(u *goi.UI) {
 		}
 		if movie.MediumImageUrl != "" {
 			image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageContain)
+			u.ImageRatio(image, 2.0/3, goi.ImageCover)
 		}
 		if movie.Position > 0 {
 			u.Progress(float32(movie.Percentage) / 100)

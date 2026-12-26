@@ -61,7 +61,11 @@ func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.Collect
 			KeyboardFocus:   goi.FocusNone,
 			HoverBackground: goi.Solid(surface),
 		},
-		Layout: layout,
+		Layout: func(u *goi.UI, cell goi.CollectionCell) {
+			// GOI applies the cell padding horizontally only.
+			u.Space(gridCellPadding)
+			layout(u, cell)
+		},
 	})
 	u.Theme.Surface = surface
 	if focused || result.Changed {
@@ -124,7 +128,7 @@ func (a *App) drawPosterGrid(u *goi.UI, id string, grid *posterGrid, count int, 
 		p := at(grid.order[i])
 		u.Theme.Gap = 0
 		if p.url != "" {
-			u.ImageRatio(a.imageCache.GetCachedWebImage(p.url), 2.0/3, goi.ImageContain)
+			u.ImageRatio(a.imageCache.GetCachedWebImage(p.url), 2.0/3, goi.ImageCover)
 		}
 		if p.progress > 0 {
 			u.Progress(p.progress)
