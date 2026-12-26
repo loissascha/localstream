@@ -41,9 +41,29 @@ func (c *Localstream) Collections() (CollectionListResponse, error) {
 func (c *Localstream) Collection(id string) (CollectionDetailResponse, error) {
 	var result CollectionDetailResponse
 	err := c.request(http.MethodGet, "/api/v1/collections/"+url.PathEscape(id), nil, &result)
+	if err != nil {
+		return result, err
+	}
 	c.resolveImages(result.Movies, result.Shows)
 	c.resolveImages(result.Collection.Movies, result.Collection.Shows)
-	return result, err
+
+	// Details can be opened before the full library has finished loading.
+	// Keep any richer metadata already supplied by the library.
+	c.moviesMu.Lock()
+	for _, m := range result.Movies {
+		if c.cachedMoviesLookup[m.ID] == nil {
+			c.cachedMoviesLookup[m.ID] = &m
+		}
+	}
+	c.moviesMu.Unlock()
+	c.showsMu.Lock()
+	for _, s := range result.Shows {
+		if c.cachedShowsLookup[s.ID] == nil {
+			c.cachedShowsLookup[s.ID] = &s
+		}
+	}
+	c.showsMu.Unlock()
+	return result, nil
 }
 
 func (c *Localstream) CreateCollection(name string) (CollectionInfo, error) {

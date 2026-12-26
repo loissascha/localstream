@@ -29,6 +29,9 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 		paths := []string{PathHome, PathShows, PathMovies, PathCollections}
 
 		selected := slices.Index(paths, a.router.Path())
+		if _, ok := a.router.Match(PathCollections + "/:id"); ok {
+			selected = slices.Index(paths, PathCollections)
+		}
 		if selected < 0 {
 			selected = 0
 		}

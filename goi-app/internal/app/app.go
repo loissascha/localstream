@@ -80,13 +80,23 @@ func (a *App) draw(u *goi.UI) {
 	case PathCollections:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
-			u.Label("Collections")
+			if a.router.Path() == PathCollections {
+				a.drawCollections(u, "")
+			}
 		})
 	default:
 		_, moviePlayer := a.router.Match(PathMovies + "/watch/:id")
 		_, episodePlayer := a.router.Match(PathShows + "/watch/:id")
 		if moviePlayer || episodePlayer {
 			a.drawPlayer(u)
+		} else if p, ok := a.router.Match(PathCollections + "/:id"); ok {
+			path := a.router.Path()
+			Padding(u, u.Theme.Padding, func(u *goi.UI) {
+				a.drawTopMenu(u)
+				if a.router.Path() == path {
+					a.drawCollections(u, p["id"])
+				}
+			})
 		} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathMovies)); ok { // movie details
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawTopMenu(u)
