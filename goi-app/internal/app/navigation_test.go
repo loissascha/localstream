@@ -45,15 +45,19 @@ func TestHomeGridFocus(t *testing.T) {
 		items = append(items, goi.CollectionItem{ID: strconv.Itoa(i)})
 	}
 	var selected goi.Selection
-	var top float32
+	var top, secondRow float32
+	var tab int
 	var activated string
 	window, draw := tvWindow(t, func(u *goi.UI) {
+		top, secondRow = -1, -1
 		Padding(u, 16, func(u *goi.UI) {
-			u.Button("tabs", "Home")
+			u.Tabs("tabs", []string{"Home", "Shows", "Movies"}, &tab)
 			u.Label("Continue Shows")
 			result := drawHomeGrid(u, "shows", items, &selected, func(u *goi.UI, cell goi.CollectionCell) {
 				if cell.Item.ID == "0" {
 					top = cell.Bounds.Y
+				} else if cell.Item.ID == "7" {
+					secondRow = cell.Bounds.Y
 				}
 				u.Space(300)
 			})
@@ -69,16 +73,28 @@ func TestHomeGridFocus(t *testing.T) {
 	window.Press(goi.KeyTab, 0)
 	draw()
 	draw()
-	if top != start || selected.Cursor != "0" {
+	if start <= 0 || top != start || selected.Cursor != "0" {
 		t.Fatalf("first row moved from %v to %v, cursor %q", start, top, selected.Cursor)
 	}
 	window.Press(goi.KeyRight, 0)
 	draw()
+	window.Press(goi.KeyDown, 0)
+	draw()
+	draw()
+	if selected.Cursor != "7" || secondRow <= 0 || secondRow+300 > 540 {
+		t.Fatalf("expected visible second column in next row, got %q at %v", selected.Cursor, secondRow)
+	}
+	window.Press(goi.KeyTab, goi.ModShift)
+	draw()
+	draw()
+	if top < 0 {
+		t.Fatal("Shift+Tab did not return to the tabs")
+	}
 	window.Press(goi.KeyTab, 0)
 	draw()
 	draw()
-	if selected.Cursor != "7" {
-		t.Fatalf("expected second column in next row, got %q", selected.Cursor)
+	if selected.Cursor != "7" || secondRow <= 0 || secondRow+300 > 540 {
+		t.Fatalf("re-entry lost the active card: %q at %v", selected.Cursor, secondRow)
 	}
 	window.Press(goi.KeyEnter, 0)
 	draw()

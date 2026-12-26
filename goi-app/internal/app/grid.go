@@ -1,11 +1,6 @@
 package app
 
-import (
-	"slices"
-	"strconv"
-
-	"github.com/loissascha/goi"
-)
+import "github.com/loissascha/goi"
 
 func gridLabelStyle(windowHeight, fontSize, lineHeight float32, maxLines int) goi.LabelStyle {
 	// Reduce labels by up to 2 dp at 540 dp, keeping desktop sizes at 900 dp.
@@ -29,31 +24,8 @@ func gridMinCellWidth(width, height float32) float32 {
 	return max(150, min(250, height*0.275))
 }
 
-// GOI reveals an entire grid when the remote enters it. On the scrolling
-// Home page, give each row its own target so the first row stays in view.
 func drawHomeGrid(u *goi.UI, id string, items []goi.CollectionItem, selection *goi.Selection, layout func(*goi.UI, goi.CollectionCell)) goi.CollectionResult {
-	cols := max(1, int(u.AvailableWidth()/gridMinCellWidth(u.Width, u.Height)))
-	var result goi.CollectionResult
-	for start := 0; start < len(items); start += cols {
-		rowID := id + "_" + strconv.Itoa(start/cols)
-		row := items[start:min(start+cols, len(items))]
-		if u.Focused(rowID) {
-			index := slices.IndexFunc(items, func(item goi.CollectionItem) bool {
-				return item.ID == selection.Cursor
-			})
-			if index < start || index >= start+len(row) {
-				// Keep the column when moving vertically, clamping the last row.
-				column := min(max(index, 0)%cols, len(row)-1)
-				selection.Set(row[column].ID)
-				u.Focus(rowID)
-			}
-		}
-		r := drawGrid(u, rowID, goi.AutoHeight, row, selection, layout)
-		if r.Activated != "" {
-			result = r
-		}
-	}
-	return result
+	return drawGrid(u, id, goi.AutoHeight, items, selection, layout)
 }
 
 func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.CollectionItem, selection *goi.Selection, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
@@ -62,6 +34,12 @@ func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.Collect
 	visible := *selection
 	if !focused {
 		visible.IDs = nil
+	} else if visible.Cursor == "" && len(collection) > 0 {
+		// GOI initializes the cursor on entry but leaves selection unchanged.
+		// Highlight the first card on the same frame.
+		visible.Set(collection[0].ID)
+	} else if visible.Cursor != "" && !visible.Contains(visible.Cursor) {
+		visible.Set(visible.Cursor)
 	}
 	surface := u.Theme.Surface
 	u.Theme.Surface = u.Theme.Background
