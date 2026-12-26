@@ -34,6 +34,7 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 		}
 		if s.Ready && s.Playing && !s.Buffering && !s.Ended && s.Err == nil {
 			if !now.Before(overlay.hideAt) {
+				overlay.focusPlay = true
 				return
 			}
 			u.RequestRedrawAt(overlay.hideAt)
