@@ -22,16 +22,18 @@ type ImageCache struct {
 	order    *list.List
 	capacity int
 
-	jobs chan string
+	jobs  chan string
+	waker goi.Waker
 }
 
-func NewImageCache(workerCount int) *ImageCache {
+func NewImageCache(workerCount int, waker goi.Waker) *ImageCache {
 	imageCache := &ImageCache{
 		cache:    map[string]*list.Element{},
 		loading:  map[string]bool{},
 		order:    list.New(),
 		capacity: 100,
 		jobs:     make(chan string, 20),
+		waker:    waker,
 	}
 	imageCache.startWorkers(workerCount)
 	return imageCache
@@ -79,7 +81,9 @@ func (c *ImageCache) worker(id int, jobs <-chan string) {
 
 		if err != nil {
 			fmt.Println("err", err)
+			continue
 		}
+		c.waker.RequestRedraw()
 	}
 }
 

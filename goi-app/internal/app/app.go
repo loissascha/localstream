@@ -42,17 +42,18 @@ type App struct {
 }
 
 func NewApp(c *config.Config, router *goi.Router) *App {
-	imageCache := cache.NewImageCache(3)
 	return &App{
 		config:          c,
 		router:          router,
 		movieCollection: []goi.CollectionItem{},
 		showCollection:  []goi.CollectionItem{},
-		imageCache:      imageCache,
 	}
 }
 
 func (a *App) draw(u *goi.UI) {
+	if a.imageCache == nil {
+		a.imageCache = cache.NewImageCache(3, u.Waker())
+	}
 	u.Theme.Padding = 16
 	if a.playback != nil && a.router.Path() != a.playback.path {
 		a.closePlayer()
