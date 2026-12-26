@@ -2,10 +2,8 @@ package app
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/loissascha/goi"
-	"github.com/loissascha/goi/video"
 	"github.com/loissascha/localstream/goi-app/internal/cache"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
@@ -40,9 +38,7 @@ type App struct {
 	selectedMovieElement goi.Selection
 
 	// video playback
-	playingVideo *video.Player
-
-	lastWatchstateSent time.Time
+	playback *playback
 }
 
 func NewApp(c *config.Config, router *goi.Router) *App {
@@ -58,6 +54,9 @@ func NewApp(c *config.Config, router *goi.Router) *App {
 
 func (a *App) draw(u *goi.UI) {
 	u.Theme.Padding = 16
+	if a.playback != nil && a.router.Path() != a.playback.path {
+		a.closePlayer()
+	}
 
 	switch a.router.Path() {
 	case PathServerSelection:
@@ -89,8 +88,10 @@ func (a *App) draw(u *goi.UI) {
 			u.Label("Collections")
 		})
 	default:
-		if p, ok := a.router.Match(fmt.Sprintf("%s/watch/:id", PathMovies)); ok { // movie player
-			a.drawMoviePlayer(u, p["id"])
+		_, moviePlayer := a.router.Match(PathMovies + "/watch/:id")
+		_, episodePlayer := a.router.Match(PathShows + "/watch/:id")
+		if moviePlayer || episodePlayer {
+			a.drawPlayer(u)
 		} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathMovies)); ok { // movie details
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawTopMenu(u)

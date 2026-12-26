@@ -104,6 +104,12 @@ func (a *App) drawShowDetails(u *goi.UI, showId string) {
 	})
 
 	if result.Activated != "" {
-		fmt.Println("Open episode", result.Activated)
+		for i := range state.episodes {
+			episode := &state.episodes[i]
+			if episode.ID == result.Activated {
+				a.openEpisodePlayer(show, state.seasons[state.selectedSeason], episode)
+				break
+			}
+		}
 	}
 }

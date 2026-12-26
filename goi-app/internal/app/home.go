@@ -60,7 +60,7 @@ func (a *App) drawHome(u *goi.UI) {
 	}
 
 	u.Label("Continue Shows")
-	drawGrid(u, "continue_shows_grid", goi.AutoHeight, state.continueShowsCollection, &state.continueShowsSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	showsResult := drawGrid(u, "continue_shows_grid", goi.AutoHeight, state.continueShowsCollection, &state.continueShowsSelected, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.EpisodeWatchstateResponse
 		for _, r := range state.continueShowsResult {
 			if r.ID == cc.Item.ID {
@@ -88,6 +88,15 @@ func (a *App) drawHome(u *goi.UI) {
 			Height: 22,
 		})
 	})
+
+	if showsResult.Activated != "" {
+		for _, item := range state.continueShowsResult {
+			if item.ID == showsResult.Activated {
+				a.continueEpisode(item)
+				return
+			}
+		}
+	}
 
 	u.Label("Continue Movies")
 	result := drawGrid(u, "continue_movies_grid", goi.AutoHeight, state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
@@ -217,4 +226,11 @@ func (a *App) drawHome(u *goi.UI) {
 	if result.Activated != "" {
 		a.openMovieID(result.Activated)
 	}
+}
+
+func (a *App) continueEpisode(item localstream.EpisodeWatchstateResponse) {
+	item.EpisodeInfo.Watchstate = item.WatchstateInfo
+	// Reload Continue Shows on return, as the next episode may now be due.
+	a.router.SetState(nil)
+	a.openEpisodePlayer(&item.ShowInfo, item.SeasonInfo, &item.EpisodeInfo)
 }
