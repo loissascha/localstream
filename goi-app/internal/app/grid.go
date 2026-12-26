@@ -1,6 +1,7 @@
 package app
 
 import (
+	"image"
 	"math"
 	"slices"
 	"strings"
@@ -27,16 +28,32 @@ func gridMinCellWidth(width, height float32) float32 {
 	if width < 450 {
 		return 150
 	}
-	// Use the full window height so every grid on Home has the same columns.
+	// Use the full window height so all poster rows share the same sizing.
 	// A 960x540 dp TV fits six cells, including page padding and a scrollbar.
 	return max(150, min(250, height*0.275))
 }
 
-func drawHomeGrid(u *goi.UI, id string, items []goi.CollectionItem, selection *goi.Selection, layout func(*goi.UI, goi.CollectionCell)) goi.CollectionResult {
-	return drawGrid(u, id, goi.AutoHeight, items, selection, layout)
+func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.CollectionItem, selection *goi.Selection, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
+	return drawCards(u, gridId, height, 0, collection, selection, layout)
 }
 
-func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.CollectionItem, selection *goi.Selection, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
+func drawHomeRow(u *goi.UI, id, title string, items []goi.CollectionItem, selection *goi.Selection, captionLines int, layout func(*goi.UI, goi.CollectionCell)) goi.CollectionResult {
+	if len(items) == 0 {
+		return goi.CollectionResult{}
+	}
+	u.Label(title)
+	width := gridMinCellWidth(u.Width, u.Height)
+	posterHeight := (width - 2*gridCellPadding) * 1.5
+	const progress, gap = 6, 3
+	line := gridLabelStyle(u.Height, 18, 26, 2).Height
+	height := posterHeight + 2*gridCellPadding + float32(captionLines)*line + progress + 3*gap
+	return drawCards(u, id, height, width, items, selection, func(u *goi.UI, cell goi.CollectionCell) {
+		u.Theme.Gap = gap
+		layout(u, cell)
+	})
+}
+
+func drawCards(u *goi.UI, gridId string, height, rowCellWidth float32, collection []goi.CollectionItem, selection *goi.Selection, layout func(*goi.UI, goi.CollectionCell)) goi.CollectionResult {
 	// Keep the cursor for re-entry, but only paint selection in the active grid.
 	focused := u.Focused(gridId)
 	visible := *selection
@@ -51,10 +68,8 @@ func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.Collect
 	}
 	surface := u.Theme.Surface
 	u.Theme.Surface = u.Theme.Background
-	result := u.GridView(gridId, collection, &visible, height, goi.CollectionOptions{
+	options := goi.CollectionOptions{
 		ActivateOnSingleClick: true,
-		AutoRowHeight:         true,
-		MinCellWidth:          gridMinCellWidth(u.Width, u.Height),
 		Style: goi.ListStyle{
 			Padding:         gridCellPadding,
 			FocusIndicator:  goi.FocusNone,
@@ -66,12 +81,23 @@ func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.Collect
 			u.Space(gridCellPadding)
 			layout(u, cell)
 		},
-	})
+	}
+	var result goi.CollectionResult
+	if rowCellWidth > 0 {
+		options.CellWidth = rowCellWidth
+		options.HideScrollbar = true
+		options.Arrows = &goi.ScrollArrows{}
+		result = u.HorizontalCollection(gridId, collection, &visible, height, options)
+	} else {
+		options.AutoRowHeight = true
+		options.MinCellWidth = gridMinCellWidth(u.Width, u.Height)
+		result = u.GridView(gridId, collection, &visible, height, options)
+	}
 	u.Theme.Surface = surface
 	if focused || result.Changed {
 		*selection = visible
 	}
-	// D-pad edge moves can transfer focus during GridView's input handling.
+	// D-pad edge moves can transfer focus during collection input handling.
 	if focused != u.Focused(gridId) {
 		u.RequestRedraw()
 	}
@@ -116,10 +142,12 @@ func (a *App) drawPosterGrid(u *goi.UI, id string, grid *posterGrid, count int, 
 	}
 
 	width := u.AvailableWidth()
+	var posterSize image.Point
 	first, end, columns := count, 0, 0
 	result := drawGrid(u, id, u.AvailableHeight(), grid.items, &grid.selection, func(u *goi.UI, cell goi.CollectionCell) {
 		i := grid.index[cell.Item.ID]
 		if columns == 0 {
+			posterSize = webImageSize(u.AvailableWidth(), u.Scale(), 2.0/3)
 			// GOI gives us the padded content width. Rounding accounts for
 			// the scrollbar gutter, even when only a partial last row is visible.
 			columns = max(1, int(math.Round(float64(width/(cell.Bounds.W+2*gridCellPadding)))))
@@ -128,7 +156,7 @@ func (a *App) drawPosterGrid(u *goi.UI, id string, grid *posterGrid, count int, 
 		p := at(grid.order[i])
 		u.Theme.Gap = 0
 		if p.url != "" {
-			u.ImageRatio(a.imageCache.GetCachedWebImage(p.url), 2.0/3, goi.ImageCover)
+			a.drawWebImage(u, p.url, 2.0/3)
 		}
 		if p.progress > 0 {
 			u.Progress(p.progress)
@@ -143,6 +171,6 @@ func (a *App) drawPosterGrid(u *goi.UI, id string, grid *posterGrid, count int, 
 	for i := end; i < min(count, end+columns); i++ {
 		grid.nearby = append(grid.nearby, at(grid.order[i]).url)
 	}
-	a.imageCache.Prefetch(grid.nearby)
+	a.imageCache.Prefetch(grid.nearby, posterSize)
 	return result.Activated
 }

@@ -98,6 +98,9 @@ func (c *Localstream) Movies() ([]*MovieInfo, uint64) {
 				c.cachedMoviesLookup = newLookup
 				c.moviesRevision++
 				c.moviesMu.Unlock()
+				if c.OnLibraryChanged != nil {
+					c.OnLibraryChanged()
+				}
 			}
 		}()
 	}

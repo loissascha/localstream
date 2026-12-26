@@ -17,8 +17,8 @@ type homeState struct {
 	continueMoviesCollection []goi.CollectionItem
 	continueMovieSelected    goi.Selection
 
-	selectedRecentShow  goi.Selection
-	selectedRecentMovie goi.Selection
+	recentShows, recentMovies     collectionGrid
+	showsRevision, moviesRevision uint64
 }
 
 func (a *App) drawHome(u *goi.UI) {
@@ -59,8 +59,7 @@ func (a *App) drawHome(u *goi.UI) {
 		a.router.SetState(state)
 	}
 
-	u.Label("Continue Shows")
-	showsResult := drawHomeGrid(u, "continue_shows_grid", state.continueShowsCollection, &state.continueShowsSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	showsResult := drawHomeRow(u, "continue_shows_grid", "Continue Shows", state.continueShowsCollection, &state.continueShowsSelected, 4, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.EpisodeWatchstateResponse
 		for _, r := range state.continueShowsResult {
 			if r.ID == cc.Item.ID {
@@ -70,8 +69,7 @@ func (a *App) drawHome(u *goi.UI) {
 		}
 
 		if result.ShowInfo.MediumImageUrl != "" {
-			image := a.imageCache.GetCachedWebImage(result.ShowInfo.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageCover)
+			a.drawWebImage(u, result.ShowInfo.MediumImageUrl, 2.0/3)
 		}
 		if result.Position > 0 {
 			u.Progress(float32(result.Percentage) / 100)
@@ -90,8 +88,7 @@ func (a *App) drawHome(u *goi.UI) {
 		}
 	}
 
-	u.Label("Continue Movies")
-	result := drawHomeGrid(u, "continue_movies_grid", state.continueMoviesCollection, &state.continueMovieSelected, func(u *goi.UI, cc goi.CollectionCell) {
+	result := drawHomeRow(u, "continue_movies_grid", "Continue Movies", state.continueMoviesCollection, &state.continueMovieSelected, 3, func(u *goi.UI, cc goi.CollectionCell) {
 		var result localstream.MovieWatchstateResponse
 		for _, r := range state.continueMoviesResult {
 			if r.ID == cc.Item.ID {
@@ -101,8 +98,7 @@ func (a *App) drawHome(u *goi.UI) {
 		}
 
 		if result.MovieInfo.MediumImageUrl != "" {
-			image := a.imageCache.GetCachedWebImage(result.MovieInfo.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageCover)
+			a.drawWebImage(u, result.MovieInfo.MediumImageUrl, 2.0/3)
 		}
 		if result.Position > 0 {
 			u.Progress(float32(result.Percentage) / 100)
@@ -125,35 +121,28 @@ func (a *App) drawHome(u *goi.UI) {
 		}
 	}
 
-	// calculate most recent shows
-	shows, _ := a.lclient.Shows()
-	slices.SortFunc(shows, func(a, b *localstream.ShowInfo) int {
-		if a.CreatedAt.Before(b.CreatedAt) {
-			return 1
-		}
-		if b.CreatedAt.Before(a.CreatedAt) {
-			return -1
-		}
-		return 0
-	})
-	shows = shows[:min(len(shows), 10)]
-	newShows := []goi.CollectionItem{}
-	for _, show := range shows {
-		newShows = append(newShows, goi.CollectionItem{
-			ID: show.ID,
+	// Keep the library's source order intact for the alphabetical grids.
+	shows, revision := a.lclient.Shows()
+	if revision != state.showsRevision {
+		shows = slices.Clone(shows)
+		slices.SortStableFunc(shows, func(a, b *localstream.ShowInfo) int {
+			return b.CreatedAt.Compare(a.CreatedAt)
 		})
+		state.recentShows.items = nil
+		for _, show := range shows[:min(len(shows), 10)] {
+			state.recentShows.items = append(state.recentShows.items, goi.CollectionItem{ID: show.ID})
+		}
+		state.showsRevision = revision
 	}
 
-	u.Label("Recent Shows")
-	result = drawHomeGrid(u, "recent_show_grid", newShows, &state.selectedRecentShow, func(u *goi.UI, cc goi.CollectionCell) {
+	result = drawHomeRow(u, "recent_show_grid", "Recent Shows", state.recentShows.items, &state.recentShows.selection, 2, func(u *goi.UI, cc goi.CollectionCell) {
 		show := a.lclient.Show(cc.Item.ID)
 		if show == nil {
 			u.Label("show not found")
 			return
 		}
 		if show.MediumImageUrl != "" {
-			image := a.imageCache.GetCachedWebImage(show.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageCover)
+			a.drawWebImage(u, show.MediumImageUrl, 2.0/3)
 		}
 		u.Label(show.Name, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 	})
@@ -162,35 +151,27 @@ func (a *App) drawHome(u *goi.UI) {
 		a.openShowID(result.Activated)
 	}
 
-	// calculate most recent movies
-	movies, _ := a.lclient.Movies()
-	slices.SortFunc(movies, func(a, b *localstream.MovieInfo) int {
-		if a.CreatedAt.Before(b.CreatedAt) {
-			return 1
-		}
-		if b.CreatedAt.Before(a.CreatedAt) {
-			return -1
-		}
-		return 0
-	})
-	movies = movies[:min(len(movies), 10)]
-	newMovies := []goi.CollectionItem{}
-	for _, movie := range movies {
-		newMovies = append(newMovies, goi.CollectionItem{
-			ID: movie.ID,
+	movies, revision := a.lclient.Movies()
+	if revision != state.moviesRevision {
+		movies = slices.Clone(movies)
+		slices.SortStableFunc(movies, func(a, b *localstream.MovieInfo) int {
+			return b.CreatedAt.Compare(a.CreatedAt)
 		})
+		state.recentMovies.items = nil
+		for _, movie := range movies[:min(len(movies), 10)] {
+			state.recentMovies.items = append(state.recentMovies.items, goi.CollectionItem{ID: movie.ID})
+		}
+		state.moviesRevision = revision
 	}
 
-	u.Label("Recent Movies")
-	result = drawHomeGrid(u, "recent_movies_grid", newMovies, &state.selectedRecentMovie, func(u *goi.UI, cc goi.CollectionCell) {
+	result = drawHomeRow(u, "recent_movies_grid", "Recent Movies", state.recentMovies.items, &state.recentMovies.selection, 2, func(u *goi.UI, cc goi.CollectionCell) {
 		movie := a.lclient.Movie(cc.Item.ID)
 		if movie == nil {
 			u.Label("movie not found")
 			return
 		}
 		if movie.MediumImageUrl != "" {
-			image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
-			u.ImageRatio(image, 2.0/3, goi.ImageCover)
+			a.drawWebImage(u, movie.MediumImageUrl, 2.0/3)
 		}
 		if movie.Position > 0 {
 			u.Progress(float32(movie.Percentage) / 100)

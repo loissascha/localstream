@@ -90,8 +90,7 @@ func (a *App) drawShowDetails(u *goi.UI, showId string) {
 			}
 		}
 		if episode.MediumImageUrl != "" {
-			image := a.imageCache.GetCachedWebImage(episode.MediumImageUrl)
-			u.ImageRatio(image, 3.0/2, goi.ImageCover)
+			a.drawWebImage(u, episode.MediumImageUrl, 3.0/2)
 		}
 		if episode.Watchstate.Position > 0 {
 			u.Progress(float32(episode.Watchstate.Percentage) / 100)

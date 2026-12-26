@@ -4,6 +4,7 @@ package app
 
 import (
 	"fmt"
+	"image"
 	"strconv"
 	"testing"
 
@@ -37,6 +38,22 @@ func TestGridLabelSizing(t *testing.T) {
 		title := gridLabelStyle(tc.height, 18, 26, 2)
 		if label.FontSize != tc.size || label.Height != tc.line || title.FontSize != tc.size+2 {
 			t.Errorf("height %v: label %v/%v, title %v", tc.height, label.FontSize, label.Height, title.FontSize)
+		}
+	}
+}
+
+func TestWebImageSize(t *testing.T) {
+	for _, tc := range []struct {
+		width, scale, ratio float32
+		want                image.Point
+	}{
+		{67.5, 2, 2.0 / 3, image.Pt(144, 216)},
+		{135, 2, 2.0 / 3, image.Pt(288, 432)},
+		{144, 2, 2.0 / 3, image.Pt(288, 432)},
+		{144.1, 2, 1.5, image.Pt(336, 224)},
+	} {
+		if got := webImageSize(tc.width, tc.scale, tc.ratio); got != tc.want {
+			t.Errorf("size for %+v: got %v", tc, got)
 		}
 	}
 }
@@ -86,7 +103,7 @@ func TestPosterGridPrefetch(t *testing.T) {
 	}
 }
 
-func TestHomeGridFocus(t *testing.T) {
+func TestAutoHeightGridFocus(t *testing.T) {
 	var items []goi.CollectionItem
 	for i := range 8 {
 		items = append(items, goi.CollectionItem{ID: strconv.Itoa(i)})
@@ -100,7 +117,7 @@ func TestHomeGridFocus(t *testing.T) {
 		Padding(u, 16, func(u *goi.UI) {
 			u.Tabs("tabs", []string{"Home", "Shows", "Movies"}, &tab)
 			u.Label("Continue Shows")
-			result := drawHomeGrid(u, "shows", items, &selected, func(u *goi.UI, cell goi.CollectionCell) {
+			result := drawGrid(u, "shows", goi.AutoHeight, items, &selected, func(u *goi.UI, cell goi.CollectionCell) {
 				if cell.Item.ID == "0" {
 					top = cell.Bounds.Y
 				} else if cell.Item.ID == "7" {
@@ -150,6 +167,43 @@ func TestHomeGridFocus(t *testing.T) {
 	}
 }
 
+func TestHomeRowScroll(t *testing.T) {
+	var items []goi.CollectionItem
+	for i := range 10 {
+		items = append(items, goi.CollectionItem{ID: strconv.Itoa(i)})
+	}
+	var selected goi.Selection
+	var first, last bool
+	var activated string
+	window, draw := tvWindow(t, func(u *goi.UI) {
+		first, last = false, false
+		result := drawHomeRow(u, "recent", "Recent Movies", items, &selected, 2, func(u *goi.UI, cell goi.CollectionCell) {
+			first = first || cell.Item.ID == "0"
+			last = last || cell.Item.ID == "9"
+		})
+		activated = result.Activated
+	})
+	draw()
+	if !first || last {
+		t.Fatal("expected only the start of the row to be laid out")
+	}
+	window.Press(goi.KeyTab, 0)
+	draw()
+	for range 9 {
+		window.Press(goi.KeyRight, 0)
+		draw()
+	}
+	draw()
+	if first || !last || selected.Cursor != "9" {
+		t.Fatalf("expected the last poster to scroll into view, cursor %q", selected.Cursor)
+	}
+	window.Press(goi.KeyEnter, 0)
+	draw()
+	if activated != "9" {
+		t.Fatalf("activated %q", activated)
+	}
+}
+
 func TestHomeHighlightFollowsFocus(t *testing.T) {
 	var shows, movies goi.Selection
 	var highlighted []string
@@ -162,8 +216,8 @@ func TestHomeHighlightFollowsFocus(t *testing.T) {
 			}
 			u.Space(60)
 		}
-		drawHomeGrid(u, "shows", []goi.CollectionItem{{ID: "a"}, {ID: "b"}}, &shows, cell)
-		drawHomeGrid(u, "movies", []goi.CollectionItem{{ID: "c"}}, &movies, cell)
+		drawHomeRow(u, "shows", "Shows", []goi.CollectionItem{{ID: "a"}, {ID: "b"}}, &shows, 2, cell)
+		drawHomeRow(u, "movies", "Movies", []goi.CollectionItem{{ID: "c"}}, &movies, 2, cell)
 		u.Button("end", "End")
 	})
 	check := func(want string) {

@@ -7,6 +7,9 @@ import (
 )
 
 type Localstream struct {
+	// Set before the first library request. Called from the loading goroutine.
+	OnLibraryChanged func()
+
 	client      *http.Client
 	baseAddress string
 

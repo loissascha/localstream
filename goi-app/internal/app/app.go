@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"image"
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/cache"
@@ -46,7 +47,7 @@ func (a *App) draw(u *goi.UI) {
 		a.imageCache = cache.NewImageCache(3, u.Waker())
 	}
 	if a.router.Changed() {
-		a.imageCache.Prefetch(nil)
+		a.imageCache.Prefetch(nil, image.Point{})
 	}
 	u.Theme.Padding = 16
 	if a.playback != nil && a.router.Path() != a.playback.path {
@@ -117,7 +118,7 @@ func (a *App) draw(u *goi.UI) {
 	}
 }
 
-func (a *App) update() {
+func (a *App) update(waker goi.Waker) {
 
 	// if no server active -> go to server selection
 	activeServer := a.config.ActiveServer()
@@ -134,6 +135,7 @@ func (a *App) update() {
 	// if no localstream client created yet -> create it
 	if a.lclient == nil {
 		a.lclient = localstream.NewLocalstream(activeServer.Address)
+		a.lclient.OnLibraryChanged = waker.RequestRedraw
 	}
 
 	// if no profile selected -> profile selection screen
@@ -157,7 +159,7 @@ func (a *App) update() {
 }
 
 func (a *App) Run(ui *goi.UI) {
-	a.update()
+	a.update(ui.Waker())
 	a.draw(ui)
 }
 

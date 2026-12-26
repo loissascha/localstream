@@ -2,7 +2,10 @@ module github.com/loissascha/localstream/goi-app
 
 go 1.27.5
 
-require github.com/loissascha/goi v1.13.2
+require (
+	github.com/loissascha/goi v1.14.1
+	golang.org/x/image v0.41.0
+)
 
 require (
 	github.com/Zyko0/go-sdl3 v0.1.4 // indirect
@@ -14,7 +17,6 @@ require (
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/srwiley/oksvg v0.1.0 // indirect
 	github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592 // indirect
-	golang.org/x/image v0.41.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 )

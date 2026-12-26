@@ -12,8 +12,7 @@ func (a *App) drawMovieDetails(u *goi.UI, movieId string) {
 	}
 	cols := u.Split(goi.Flex(1), goi.Flex(3))
 	if movie.MediumImageUrl != "" {
-		image := a.imageCache.GetCachedWebImage(movie.MediumImageUrl)
-		cols[0].ImageRatio(image, 2.0/3, goi.ImageCover)
+		a.drawWebImage(cols[0], movie.MediumImageUrl, 2.0/3)
 	}
 	cols[1].Label(movie.Name)
 	cols[1].Label(movie.Description)

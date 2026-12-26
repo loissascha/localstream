@@ -132,14 +132,14 @@ func (a *App) drawCollections(u *goi.UI, id string) {
 		case 0:
 			u.Label("No artwork", goi.LabelStyle{Height: u.AvailableWidth() * 1.5, Align: goi.AlignCenter, Text: u.Theme.Muted})
 		case 1:
-			u.ImageRatio(a.imageCache.GetCachedWebImage(urls[0]), 2.0/3, goi.ImageCover)
+			a.drawWebImage(u, urls[0], 2.0/3)
 		default:
 			if len(urls) == 2 {
 				u.Space(u.AvailableWidth() * 0.375)
 			}
 			cols := u.Columns(2)
 			for i, url := range urls {
-				cols[i%2].ImageRatio(a.imageCache.GetCachedWebImage(url), 2.0/3, goi.ImageCover)
+				a.drawWebImage(cols[i%2], url, 2.0/3)
 			}
 			if len(urls) == 2 {
 				u.Space(u.AvailableWidth() * 0.375)
@@ -160,9 +160,9 @@ func (a *App) drawCollectionDetails(u *goi.UI, state *collectionsState) {
 	}
 	if len(state.shows.items) > 0 {
 		u.Label("Shows")
-		result := drawHomeGrid(u, "collection_shows", state.shows.items, &state.shows.selection, func(u *goi.UI, cell goi.CollectionCell) {
+		result := drawGrid(u, "collection_shows", goi.AutoHeight, state.shows.items, &state.shows.selection, func(u *goi.UI, cell goi.CollectionCell) {
 			if show := a.lclient.Show(cell.Item.ID); show != nil {
-				u.ImageRatio(a.imageCache.GetCachedWebImage(show.MediumImageUrl), 2.0/3, goi.ImageCover)
+				a.drawWebImage(u, show.MediumImageUrl, 2.0/3)
 			}
 			u.Label(cell.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 		})
@@ -173,9 +173,9 @@ func (a *App) drawCollectionDetails(u *goi.UI, state *collectionsState) {
 	}
 	if len(state.movies.items) > 0 {
 		u.Label("Movies")
-		result := drawHomeGrid(u, "collection_movies", state.movies.items, &state.movies.selection, func(u *goi.UI, cell goi.CollectionCell) {
+		result := drawGrid(u, "collection_movies", goi.AutoHeight, state.movies.items, &state.movies.selection, func(u *goi.UI, cell goi.CollectionCell) {
 			if movie := a.lclient.Movie(cell.Item.ID); movie != nil {
-				u.ImageRatio(a.imageCache.GetCachedWebImage(movie.MediumImageUrl), 2.0/3, goi.ImageCover)
+				a.drawWebImage(u, movie.MediumImageUrl, 2.0/3)
 				if movie.Position > 0 {
 					u.Progress(float32(movie.Percentage) / 100)
 				}

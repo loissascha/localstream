@@ -74,6 +74,9 @@ func (c *Localstream) Shows() ([]*ShowInfo, uint64) {
 				c.cachedShowsLookup = newLookup
 				c.showsRevision++
 				c.showsMu.Unlock()
+				if c.OnLibraryChanged != nil {
+					c.OnLibraryChanged()
+				}
 			}
 		}()
 	}
