@@ -3,7 +3,7 @@ module github.com/loissascha/localstream/goi-app
 go 1.27.5
 
 require (
-	github.com/loissascha/goi v1.14.3
+	github.com/loissascha/goi v1.14.4
 	golang.org/x/image v0.41.0
 )
 

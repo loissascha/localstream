@@ -20,6 +20,8 @@ github.com/loissascha/goi v1.14.2 h1:8PSeeqibCuUCG88CZR/+8CNe6RsbaKWRQm84YFd75Z0
 github.com/loissascha/goi v1.14.2/go.mod h1:wwv/wMac+Cyz45r6b2kUCmedOFa4zY0iOwFh2CsXUNQ=
 github.com/loissascha/goi v1.14.3 h1:aC/DyTeqyo7jh1b4JrzWplk1jma5pl2turIicxTLTok=
 github.com/loissascha/goi v1.14.3/go.mod h1:wwv/wMac+Cyz45r6b2kUCmedOFa4zY0iOwFh2CsXUNQ=
+github.com/loissascha/goi v1.14.4 h1:uGBtlqHaetRQUEgtUtxQvaiCIB/v/PpqJVKjcMJ1d/s=
+github.com/loissascha/goi v1.14.4/go.mod h1:wwv/wMac+Cyz45r6b2kUCmedOFa4zY0iOwFh2CsXUNQ=
 github.com/pelletier/go-toml/v2 v2.4.3 h1:GTRvJQutkOSftxIFD5xw9aepkYNuPWmVJpffdDPYVpY=
 github.com/pelletier/go-toml/v2 v2.4.3/go.mod h1:2gIqNv+qfxSVS7cM2xJQKtLSTLUE9V8t9Stt+h56mCY=
 github.com/srwiley/oksvg v0.1.0 h1:WYY1gktZNJXeu6i/yNN+IcnGiizc6Q2ifnucz/mm38E=
