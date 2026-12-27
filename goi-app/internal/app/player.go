@@ -20,7 +20,11 @@ type playback struct {
 
 func (a *App) openMoviePlayer(movie *localstream.MovieInfo) {
 	client := a.lclient
-	a.openPlayer(PathMovies+"/watch/"+movie.ID, movie.Name, client.GetMoviePlaybackUrl(movie.ID), movie.Position,
+	position := movie.Position
+	if movie.Finished {
+		position = 0
+	}
+	a.openPlayer(PathMovies+"/watch/"+movie.ID, movie.Name, client.GetMoviePlaybackUrl(movie.ID), position,
 		func(position, duration float64) error {
 			info, err := client.SaveMovieWatchstate(localstream.SaveMovieWatchstateRequest{
 				MovieID: movie.ID, Position: position, Duration: duration,
@@ -35,7 +39,11 @@ func (a *App) openMoviePlayer(movie *localstream.MovieInfo) {
 func (a *App) openEpisodePlayer(show *localstream.ShowInfo, season localstream.SeasonInfo, episode *localstream.EpisodeInfo) {
 	client := a.lclient
 	title := fmt.Sprintf("%s · S%d:E%d %s", show.Name, season.Number, episode.Number, episode.Name)
-	a.openPlayer(PathShows+"/watch/"+episode.ID, title, client.GetEpisodePlaybackUrl(episode.ID), episode.Watchstate.Position,
+	position := episode.Watchstate.Position
+	if episode.Watchstate.Finished {
+		position = 0
+	}
+	a.openPlayer(PathShows+"/watch/"+episode.ID, title, client.GetEpisodePlaybackUrl(episode.ID), position,
 		func(position, duration float64) error {
 			info, err := client.SaveEpisodeWatchstate(localstream.SaveEpisodeWatchstateRequest{
 				ShowID: show.ID, SeasonID: season.ID, EpisodeID: episode.ID,
