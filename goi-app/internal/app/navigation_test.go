@@ -5,6 +5,7 @@ package app
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"strconv"
 	"testing"
 
@@ -15,8 +16,7 @@ import (
 
 func tvWindow(t *testing.T, draw func(*goi.UI)) (*goi.Headless, func()) {
 	t.Helper()
-	theme := goi.Dark()
-	theme.Padding = 0
+	theme := Theme()
 	window, err := goi.NewHeadless(goi.HeadlessOptions{Width: 960, Height: 540, Theme: &theme}, draw)
 	if err != nil {
 		t.Fatal(err)
@@ -245,6 +245,41 @@ func TestHomeHighlightFollowsFocus(t *testing.T) {
 	check("c")
 	window.Press(goi.KeyTab, goi.ModShift)
 	check("b")
+}
+
+func TestPlayerTheme(t *testing.T) {
+	a := &App{router: goi.NewRouter("/shows/watch/test")}
+	player := &video.Player{}
+	var play, volume, mute goi.Rect
+	window, draw := tvWindow(t, func(u *goi.UI) {
+		a.drawVideoOverlay(u, player, "Test", func() {}, func() {})
+		play = u.State("play").Bounds
+		volume = u.State("volume").Bounds
+		mute = u.State("mute").Bounds
+	})
+	draw()
+	window.Move(mute.X+mute.W/2, mute.Y+mute.H/2)
+	frame, err := window.Draw()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Check within each control so the test tolerates layout and font changes.
+	check := func(name string, bounds goi.Rect, want goi.Color) {
+		t.Helper()
+		pixel := color.RGBAModel.Convert(want).(color.RGBA)
+		for y := int(bounds.Y); y < int(bounds.Y+bounds.H); y++ {
+			for x := int(bounds.X); x < int(bounds.X+bounds.W); x++ {
+				if frame.RGBAAt(x, y) == pixel {
+					return
+				}
+			}
+		}
+		t.Errorf("%s missing theme color %v in %v", name, want, bounds)
+	}
+	theme := Theme()
+	check("play", play, theme.Accent)
+	check("volume track", volume, theme.Muted)
+	check("mute hover", mute, theme.Hover)
 }
 
 func TestPlayerInitialFocus(t *testing.T) {

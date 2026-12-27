@@ -57,20 +57,12 @@ func (a *App) drawAddServer(u *goi.UI) {
 	if a.addingNewServerProcessing {
 		addLabel = "Please wait..."
 	}
-	if cols[0].Button("add_server", addLabel, goi.ButtonStyle{
-		Background:        goi.Solid(u.Theme.Accent),
-		HoverBackground:   goi.Solid(u.Theme.Accent),
-		PressedBackground: goi.Solid(u.Theme.Background),
-	}) {
+	if cols[0].Button("add_server", addLabel, u.PrimaryButton()) {
 		if !a.addingNewServerProcessing {
 			a.addServerButtonPressed()
 		}
 	}
-	if cols[1].Button("cancel_add_server", "Cancel", goi.ButtonStyle{
-		Background:        goi.Solid(u.Theme.Danger),
-		HoverBackground:   goi.Solid(u.Theme.Danger),
-		PressedBackground: goi.Solid(u.Theme.Background),
-	}) {
+	if cols[1].Button("cancel_add_server", "Cancel", u.DangerButton()) {
 		a.addingNewServer = false
 	}
 

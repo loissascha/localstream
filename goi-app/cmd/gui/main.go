@@ -14,31 +14,8 @@ func main() {
 	}
 
 	nav := goi.NewRouter("/")
+	theme := app.Theme()
 	app := app.NewApp(config, nav)
-
-	theme := goi.Dark()
-	theme.Background = goi.Color{
-		R: 29,
-		G: 29,
-		B: 29,
-		A: 255,
-	}
-	theme.Surface = goi.Color{
-		R: 43,
-		G: 43,
-		B: 43,
-		A: 255,
-	}
-	theme.Accent = goi.Color{
-		R: 13,
-		G: 222,
-		B: 114,
-		A: 255,
-	}
-	theme.Hover = goi.Color{R: 62, G: 62, B: 62, A: 255}
-	theme.Text = goi.Color{R: 245, G: 245, B: 245, A: 255}
-	theme.Muted = goi.Color{R: 180, G: 180, B: 180, A: 255}
-	theme.Padding = 0
 
 	a := goi.NewApp(goi.AppOptions{
 		ID:                    "localstream.io",

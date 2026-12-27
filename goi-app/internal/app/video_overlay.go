@@ -68,7 +68,6 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 		if len(audio) > 1 || len(subs) > 0 {
 			rows++
 		}
-		u.Theme = goi.Dark()
 		u.Theme.Height, u.Theme.Gap = 36, 6
 		const padding = 12
 		height := float32(rows)*(u.Theme.Height+u.Theme.Gap) - u.Theme.Gap + 2*padding
@@ -81,20 +80,12 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 			controls := u.Split(goi.Dynamic(), goi.Dynamic(), goi.Flex(1))
 			homeIcon := icons.Lucide().Lookup(icons.Home, 64)
 			backIcon := icons.Lucide().Lookup(icons.Back, 64)
-			if controls[0].IconButton("homeButton", homeIcon, "", goi.ButtonStyle{
-				Background:        goi.Solid(goi.Color{}),
-				HoverBackground:   goi.Solid(goi.Color{}),
-				PressedBackground: goi.Solid(goi.Color{}),
-				FontSize:          64,
-			}) {
+			navButton := u.GhostButton()
+			navButton.FontSize = 64
+			if controls[0].IconButton("homeButton", homeIcon, "", navButton) {
 				homeAction()
 			}
-			if controls[1].IconButton("backButton", backIcon, "", goi.ButtonStyle{
-				Background:        goi.Solid(goi.Color{}),
-				HoverBackground:   goi.Solid(goi.Color{}),
-				PressedBackground: goi.Solid(goi.Color{}),
-				FontSize:          64,
-			}) {
+			if controls[1].IconButton("backButton", backIcon, "", navButton) {
 				backAction()
 			}
 			controls[2].Label(topTitle)
@@ -159,10 +150,7 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 			if s.Duration > 0 && s.Err == nil {
 				timeline := u.Split(goi.Flex(1), goi.Fixed(158))
 				position := float32(s.Position.Seconds())
-				timeline[0].Theme.Raised = goi.Color{R: 0, G: 0, B: 0, A: 120}
-				if timeline[0].Slider("seek", &position, 0, float32(s.Duration.Seconds()), goi.SliderOptions{
-					Style: goi.SliderStyle{},
-				}) {
+				if timeline[0].Slider("seek", &position, 0, float32(s.Duration.Seconds())) {
 					player.Seek(time.Duration(float64(position) * float64(time.Second)))
 				}
 				timeline[1].Label(status, goi.LabelStyle{Align: goi.AlignCenter})
@@ -222,7 +210,6 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 				}
 			}
 
-			controls[2].Theme.Raised = goi.Color{R: 0, G: 0, B: 0, A: 120}
 			if controls[2].Slider("volume", &s.Volume, 0, 1) {
 				player.SetVolume(s.Volume)
 			}
