@@ -6,7 +6,21 @@ import (
 	"github.com/loissascha/goi"
 )
 
+type movieState struct {
+	someField bool
+}
+
 func (a *App) drawMovies(u *goi.UI) {
+	state, _ := a.router.State().(*movieState)
+	if state == nil {
+		state = &movieState{
+			someField: true,
+		}
+
+		fmt.Println("creating movie state")
+		a.router.SetState(state)
+	}
+
 	movies, revision := a.lclient.Movies()
 
 	split := u.Split(goi.Flex(1), goi.Fixed(40))
