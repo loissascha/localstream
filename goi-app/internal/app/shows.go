@@ -13,7 +13,7 @@ func (a *App) drawShows(u *goi.UI) {
 
 	id := a.drawPosterGrid(split[0], "shows_grid", &a.showGrid, len(shows), revision, func(i int) poster {
 		show := shows[i]
-		return poster{id: show.ID, title: show.Name, url: show.MediumImageUrl}
+		return poster{id: show.ID, title: show.Name, year: show.Year, url: show.MediumImageUrl}
 	})
 	if id != "" {
 		a.openShowID(id)

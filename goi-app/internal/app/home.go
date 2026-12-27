@@ -77,9 +77,9 @@ func (a *App) drawHome(u *goi.UI) {
 			if result.Position > 0 {
 				u.Progress(float32(result.Percentage) / 100)
 			}
-			u.Label(result.ShowInfo.Name, gridLabelStyle(u.Height, 18, 26, 2))
+			u.Label(result.ShowInfo.Name, posterTitleStyle(u))
 			episode := fmt.Sprintf("S%d:E%d %s", result.SeasonInfo.Number, result.EpisodeInfo.Number, result.EpisodeInfo.Name)
-			u.Label(episode, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
+			u.Label(episode, posterDetailStyle(u, 2))
 		})
 
 		if showsResult.Activated != "" {
@@ -106,8 +106,7 @@ func (a *App) drawHome(u *goi.UI) {
 			if result.Position > 0 {
 				u.Progress(float32(result.Percentage) / 100)
 			}
-			u.Label(result.MovieInfo.Name, gridLabelStyle(u.Height, 18, 24, 2))
-			u.Label(fmt.Sprintf("%d", result.MovieInfo.Year), gridLabelStyle(u.Height, u.Theme.FontSize, 22, 0))
+			drawPosterCaption(u, result.MovieInfo.Name, result.MovieInfo.Year)
 		})
 
 		if result.Activated != "" {
@@ -138,7 +137,7 @@ func (a *App) drawHome(u *goi.UI) {
 			state.showsRevision = revision
 		}
 
-		result = drawHomeRow(u, "recent_show_grid", "Recent Shows", state.recentShows.items, &state.recentShows.selection, 2, func(u *goi.UI, cc goi.CollectionCell) {
+		result = drawHomeRow(u, "recent_show_grid", "Recent Shows", state.recentShows.items, &state.recentShows.selection, 3, func(u *goi.UI, cc goi.CollectionCell) {
 			show := a.lclient.Show(cc.Item.ID)
 			if show == nil {
 				u.Label("show not found")
@@ -147,7 +146,7 @@ func (a *App) drawHome(u *goi.UI) {
 			if show.MediumImageUrl != "" {
 				a.drawWebImage(u, show.MediumImageUrl, 2.0/3)
 			}
-			u.Label(show.Name, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
+			drawPosterCaption(u, show.Name, show.Year)
 		})
 
 		if result.Activated != "" {
@@ -167,7 +166,7 @@ func (a *App) drawHome(u *goi.UI) {
 			state.moviesRevision = revision
 		}
 
-		result = drawHomeRow(u, "recent_movies_grid", "Recent Movies", state.recentMovies.items, &state.recentMovies.selection, 2, func(u *goi.UI, cc goi.CollectionCell) {
+		result = drawHomeRow(u, "recent_movies_grid", "Recent Movies", state.recentMovies.items, &state.recentMovies.selection, 3, func(u *goi.UI, cc goi.CollectionCell) {
 			movie := a.lclient.Movie(cc.Item.ID)
 			if movie == nil {
 				u.Label("movie not found")
@@ -179,7 +178,7 @@ func (a *App) drawHome(u *goi.UI) {
 			if movie.Position > 0 {
 				u.Progress(float32(movie.Percentage) / 100)
 			}
-			u.Label(movie.Name, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
+			drawPosterCaption(u, movie.Name, movie.Year)
 		})
 
 		if result.Activated != "" {

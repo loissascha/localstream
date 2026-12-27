@@ -4,6 +4,7 @@ import (
 	"image"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/loissascha/goi"
@@ -21,6 +22,23 @@ func gridLabelStyle(windowHeight, fontSize, lineHeight float32, maxLines int) go
 		Wrap:     true,
 		MaxLines: maxLines,
 		Ellipsis: maxLines > 0,
+	}
+}
+
+func posterTitleStyle(u *goi.UI) goi.LabelStyle {
+	return gridLabelStyle(u.Height, 15, 20, 2)
+}
+
+func posterDetailStyle(u *goi.UI, lines int) goi.LabelStyle {
+	style := gridLabelStyle(u.Height, 13, 18, lines)
+	style.Text = u.Theme.Muted
+	return style
+}
+
+func drawPosterCaption(u *goi.UI, title string, year int) {
+	u.Label(title, posterTitleStyle(u))
+	if year > 0 {
+		u.Label(strconv.Itoa(year), posterDetailStyle(u, 1))
 	}
 }
 
@@ -45,8 +63,9 @@ func drawHomeRow(u *goi.UI, id, title string, items []goi.CollectionItem, select
 	width := gridMinCellWidth(u.Width, u.Height)
 	posterHeight := (width - 2*gridCellPadding) * 1.5
 	const progress, gap = 6, 3
-	line := gridLabelStyle(u.Height, 18, 26, 2).Height
-	height := posterHeight + 2*gridCellPadding + float32(captionLines)*line + progress + 3*gap
+	name := posterTitleStyle(u)
+	detail := posterDetailStyle(u, captionLines-name.MaxLines)
+	height := posterHeight + 2*gridCellPadding + float32(name.MaxLines)*name.Height + float32(detail.MaxLines)*detail.Height + progress + 3*gap
 	return drawCards(u, id, height, width, items, selection, func(u *goi.UI, cell goi.CollectionCell) {
 		u.Theme.Gap = gap
 		layout(u, cell)
@@ -86,7 +105,7 @@ func drawCards(u *goi.UI, gridId string, height, rowCellWidth float32, collectio
 	if rowCellWidth > 0 {
 		options.CellWidth = rowCellWidth
 		options.HideScrollbar = true
-		options.Arrows = &goi.ScrollArrows{}
+		options.Arrows = &goi.ScrollArrows{OnHover: true}
 		result = u.HorizontalCollection(gridId, collection, &visible, height, options)
 	} else {
 		options.AutoRowHeight = true
@@ -106,6 +125,7 @@ func drawCards(u *goi.UI, gridId string, height, rowCellWidth float32, collectio
 
 type poster struct {
 	id, title, url string
+	year           int
 	progress       float32
 }
 
@@ -161,7 +181,7 @@ func (a *App) drawPosterGrid(u *goi.UI, id string, grid *posterGrid, count int, 
 		if p.progress > 0 {
 			u.Progress(p.progress)
 		}
-		u.Label(p.title, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 0))
+		drawPosterCaption(u, p.title, p.year)
 	})
 
 	grid.nearby = grid.nearby[:0]

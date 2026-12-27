@@ -27,7 +27,7 @@ func (a *App) drawMovies(u *goi.UI) {
 
 	id := a.drawPosterGrid(split[0], "movies_grid", &a.movieGrid, len(movies), revision, func(i int) poster {
 		movie := movies[i]
-		p := poster{id: movie.ID, title: movie.Name, url: movie.MediumImageUrl}
+		p := poster{id: movie.ID, title: movie.Name, year: movie.Year, url: movie.MediumImageUrl}
 		if movie.Position > 0 {
 			p.progress = float32(movie.Percentage) / 100
 		}
