@@ -33,6 +33,8 @@ type App struct {
 
 	// video playback
 	playback *playback
+
+	alphabetScroll float32
 }
 
 func NewApp(c *config.Config, router *goi.Router) *App {

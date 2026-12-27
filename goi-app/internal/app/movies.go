@@ -23,12 +23,26 @@ func (a *App) drawMovies(u *goi.UI) {
 		a.openMovieID(id)
 	}
 
-	sp2 := split[1].SplitVertical(goi.Flex(1), goi.Dynamic(), goi.Flex(1))
-	a.drawAlphabetButtons(sp2[1])
+	transparent := goi.Color{R: 1, A: 0}
+	split[1].ScrollArea("alphabet_scroll", split[1].AvailableHeight(), &a.alphabetScroll, func(u *goi.UI) {
+		u.Theme.Height = 15
+		u.Theme.Gap = 4
+
+		contentHeight := 26*u.Theme.Height + 25*u.Theme.Gap
+		padding := max(0, (u.AvailableHeight()-contentHeight)/2)
+
+		u.Space(padding)
+		a.drawAlphabetButtons(u)
+	}, goi.ScrollbarStyle{
+		Track:      goi.Solid(transparent),
+		Thumb:      transparent,
+		HoverThumb: transparent,
+		Width:      0,
+	})
 }
 
 func (a *App) drawAlphabetButtons(u *goi.UI) (bool, string) {
-	u.Theme.Height = 15
+
 	if u.Button("A", "A", u.GhostButton()) {
 		return true, "A"
 	}
