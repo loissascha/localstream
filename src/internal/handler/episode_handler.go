@@ -151,6 +151,10 @@ func (h *EpisodeHandler) nextEpisode(w http.ResponseWriter, r *http.Request) {
 		respond.JSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
+	if episode == nil {
+		respond.JSON(w, http.StatusNotFound, map[string]string{"error": "no next episode"})
+		return
+	}
 
 	episodeInfo := toEpisodeInfo(episode)
 	respond.JSON(w, http.StatusOK, episodeInfo)

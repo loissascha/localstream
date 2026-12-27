@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/goi/video"
@@ -247,12 +248,39 @@ func TestHomeHighlightFollowsFocus(t *testing.T) {
 	check("b")
 }
 
+func TestNextEpisodeOverlay(t *testing.T) {
+	a := &App{router: goi.NewRouter("/shows/watch/test")}
+	player := &video.Player{}
+	state := video.State{Ready: true, Playing: true}
+	overlay := &videoOverlayState{}
+	a.router.SetState(overlay)
+	var clicked bool
+	window, draw := tvWindow(t, func(u *goi.UI) {
+		if overlay.hideAt.IsZero() {
+			overlay.activity = u.InputActivity()
+			overlay.hideAt = u.Now().Add(-time.Second)
+		}
+		clicked = a.drawVideoOverlay(u, player, state, "Test", true, func() {}, func() {})
+	})
+	draw()
+	if window.Click("play") == nil {
+		t.Fatal("transport controls should be hidden")
+	}
+	if err := window.Click("nextEpisode"); err != nil {
+		t.Fatal(err)
+	}
+	draw()
+	if !clicked {
+		t.Fatal("revealing the controls lost the Next Episode click")
+	}
+}
+
 func TestPlayerTheme(t *testing.T) {
 	a := &App{router: goi.NewRouter("/shows/watch/test")}
 	player := &video.Player{}
 	var play, volume, mute goi.Rect
 	window, draw := tvWindow(t, func(u *goi.UI) {
-		a.drawVideoOverlay(u, player, "Test", func() {}, func() {})
+		a.drawVideoOverlay(u, player, player.State(), "Test", false, func() {}, func() {})
 		play = u.State("play").Bounds
 		volume = u.State("volume").Bounds
 		mute = u.State("mute").Bounds
@@ -288,7 +316,7 @@ func TestPlayerInitialFocus(t *testing.T) {
 	player := &video.Player{}
 	var play, forward bool
 	window, draw := tvWindow(t, func(u *goi.UI) {
-		a.drawVideoOverlay(u, player, "Test", func() {}, func() {})
+		a.drawVideoOverlay(u, player, player.State(), "Test", false, func() {}, func() {})
 		play, forward = u.Focused("play"), u.Focused("forward")
 	})
 	draw()

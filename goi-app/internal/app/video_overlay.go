@@ -16,7 +16,8 @@ type videoOverlayState struct {
 	focusPlay bool
 }
 
-func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string, homeAction func(), backAction func()) {
+func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, s video.State, topTitle string, showNext bool, homeAction func(), backAction func()) bool {
+	advance := false
 	overlay, _ := a.router.State().(*videoOverlayState)
 	if overlay == nil {
 		overlay = &videoOverlayState{volume: 1, focusPlay: true}
@@ -24,7 +25,6 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 	}
 
 	video.Overlay(u, player, func(u *goi.UI) {
-		s := player.State()
 		window := u.Window()
 		fullscreen := window.State().Fullscreen
 		now := u.Now()
@@ -32,12 +32,40 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 			overlay.activity = u.InputActivity()
 			overlay.hideAt = now.Add(4 * time.Second)
 		}
+		hidden := false
 		if s.Ready && s.Playing && !s.Buffering && !s.Ended && s.Err == nil {
 			if !now.Before(overlay.hideAt) {
 				overlay.focusPlay = true
-				return
+				if !showNext {
+					return
+				}
+				hidden = true
+			} else {
+				u.RequestRedrawAt(overlay.hideAt)
 			}
-			u.RequestRedrawAt(overlay.hideAt)
+		}
+
+		audio, subs := player.AudioTracks(), player.Subtitles()
+		compact := u.AvailableWidth() < 660
+		rows := 2
+		if compact {
+			rows++
+		}
+		if len(audio) > 1 || len(subs) > 0 {
+			rows++
+		}
+		u.Theme.Height, u.Theme.Gap = 36, 6
+		const padding = 12
+		height := float32(rows)*(u.Theme.Height+u.Theme.Gap) - u.Theme.Gap + 2*padding
+		// Keep the target stationary when pointer movement reveals the controls.
+		if showNext {
+			layer := *u
+			layer.Space(layer.AvailableHeight() - height - padding - layer.Theme.Height)
+			row := layer.Split(goi.Flex(1), goi.Fixed(170), goi.Fixed(padding))
+			advance = row[1].Button("nextEpisode", "Next Episode", layer.PrimaryButton())
+		}
+		if hidden {
+			return
 		}
 
 		clock := func(d time.Duration) string {
@@ -58,19 +86,6 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 		case s.Duration <= 0:
 			status = clock(s.Position)
 		}
-
-		audio, subs := player.AudioTracks(), player.Subtitles()
-		compact := u.AvailableWidth() < 660
-		rows := 2
-		if compact {
-			rows++
-		}
-		if len(audio) > 1 || len(subs) > 0 {
-			rows++
-		}
-		u.Theme.Height, u.Theme.Gap = 36, 6
-		const padding = 12
-		height := float32(rows)*(u.Theme.Height+u.Theme.Gap) - u.Theme.Gap + 2*padding
 
 		// Top Panel
 		u.Panel(goi.PanelStyle{
@@ -225,4 +240,5 @@ func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, topTitle string,
 			// -------------
 		})
 	})
+	return advance
 }

@@ -16,6 +16,15 @@ type playback struct {
 	savedAt     time.Duration
 	ended       bool
 	save        func(position, duration float64) error
+	lookupNext  func() *nextEpisode
+	pending     chan *nextEpisode
+	next        *nextEpisode
+}
+
+type nextEpisode struct {
+	show    *localstream.ShowInfo
+	season  localstream.SeasonInfo
+	episode localstream.EpisodeInfo
 }
 
 func (a *App) openMoviePlayer(movie *localstream.MovieInfo) {
@@ -43,7 +52,7 @@ func (a *App) openEpisodePlayer(show *localstream.ShowInfo, season localstream.S
 	if episode.Watchstate.Finished {
 		position = 0
 	}
-	a.openPlayer(PathShows+"/watch/"+episode.ID, title, client.GetEpisodePlaybackUrl(episode.ID), position,
+	p := a.openPlayer(PathShows+"/watch/"+episode.ID, title, client.GetEpisodePlaybackUrl(episode.ID), position,
 		func(position, duration float64) error {
 			info, err := client.SaveEpisodeWatchstate(localstream.SaveEpisodeWatchstateRequest{
 				ShowID: show.ID, SeasonID: season.ID, EpisodeID: episode.ID,
@@ -54,23 +63,70 @@ func (a *App) openEpisodePlayer(show *localstream.ShowInfo, season localstream.S
 			}
 			return err
 		})
+	if p == nil {
+		return
+	}
+	p.lookupNext = func() *nextEpisode {
+		next, err := client.NextEpisode(episode.ID)
+		if err != nil || next.ID == "" || next.ID == episode.ID || next.SeasonID == "" {
+			return nil
+		}
+		nextSeason := season
+		if next.SeasonID != season.ID {
+			nextSeason, err = client.Season(next.SeasonID)
+			if err != nil || nextSeason.ID != next.SeasonID {
+				return nil
+			}
+		}
+		return &nextEpisode{show: show, season: nextSeason, episode: next}
+	}
 }
 
-func (a *App) openPlayer(path, title, source string, position float64, save func(float64, float64) error) {
+func (p *playback) nextEpisode(state video.State, waker goi.Waker) *nextEpisode {
+	if state.Err != nil || state.Duration <= 0 || state.Duration-state.Position > 3*time.Minute {
+		return nil
+	}
+	if lookup := p.lookupNext; lookup != nil {
+		p.lookupNext = nil
+		// A buffered result belongs to this player, even if it closes during the request.
+		result := make(chan *nextEpisode, 1)
+		p.pending = result
+		go func() {
+			result <- lookup()
+			waker.RequestRedraw()
+		}()
+	}
+	select {
+	case p.next = <-p.pending:
+		p.pending = nil
+	default:
+	}
+	return p.next
+}
+
+func (a *App) openPlayer(path, title, source string, position float64, save func(float64, float64) error) *playback {
 	player, err := video.Open(source)
 	if err != nil {
 		fmt.Println("error opening video:", err)
-		return
+		return nil
 	}
-	if !a.router.Push(path) {
+	navigate := a.router.Push
+	if a.playback != nil {
+		navigate = a.router.Replace
+	}
+	if !navigate(path) {
 		player.Close()
-		return
+		return nil
+	}
+	if a.playback != nil {
+		a.closePlayer()
 	}
 	resume := time.Duration(position * float64(time.Second))
 	if resume > 0 {
 		player.Seek(resume)
 	}
 	a.playback = &playback{path: path, title: title, player: player, save: save, savedAt: resume, lastSave: time.Now()}
+	return a.playback
 }
 
 func (p *playback) saveProgress(state video.State) {
@@ -99,7 +155,9 @@ func (a *App) drawPlayer(u *goi.UI) {
 		a.router.Replace(PathHome)
 		return
 	}
-	a.drawVideoOverlay(u, p.player, p.title, func() {
+	state := p.player.State()
+	next := p.nextEpisode(state, u.Waker())
+	advance := a.drawVideoOverlay(u, p.player, state, p.title, next != nil, func() {
 		a.router.Replace(PathHome)
 	}, func() {
 		a.router.Back()
@@ -108,7 +166,11 @@ func (a *App) drawPlayer(u *goi.UI) {
 		a.closePlayer()
 		return
 	}
-	state := p.player.State()
+	if advance && next != nil {
+		a.openEpisodePlayer(next.show, next.season, &next.episode)
+		return
+	}
+	state = p.player.State()
 	if (state.Ended && !p.ended) || (state.Playing && time.Since(p.lastSave) >= 15*time.Second) {
 		p.saveProgress(state)
 	}

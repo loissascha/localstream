@@ -42,6 +42,53 @@ func TestMoviePlayback(t *testing.T) {
 	}
 }
 
+func TestNextEpisode(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/episodes/next/first":
+			fmt.Fprint(w, `{"id":"second","season_id":"s2","number":1,"name":"Return"}`)
+		case "/api/v1/seasons/s2":
+			fmt.Fprint(w, `{"id":"s2","number":2}`)
+		case "/api/episodes/next/second":
+			http.NotFound(w, r)
+		default:
+			t.Errorf("unexpected request: %s", r.URL.Path)
+		}
+	}))
+	defer server.Close()
+	a := &App{router: goi.NewRouter(PathHome), lclient: localstream.NewLocalstream(server.URL)}
+	a.openEpisodePlayer(&localstream.ShowInfo{Name: "Example"}, localstream.SeasonInfo{ID: "s1"}, &localstream.EpisodeInfo{ID: "first"})
+	defer a.closePlayer()
+	p := a.playback
+	early := video.State{Duration: 20 * time.Minute, Position: 16 * time.Minute}
+	late := video.State{Duration: 20 * time.Minute, Position: 17 * time.Minute}
+	if p.nextEpisode(early, goi.Waker{}) != nil || p.pending != nil {
+		t.Fatal("looked up next episode too early")
+	}
+	next := p.nextEpisode(late, goi.Waker{})
+	if next == nil {
+		select {
+		case p.next = <-p.pending:
+			next = p.nextEpisode(late, goi.Waker{})
+		case <-time.After(2 * time.Second):
+			t.Fatal("next episode lookup timed out")
+		}
+	}
+	if next == nil || p.nextEpisode(early, goi.Waker{}) != nil || p.nextEpisode(late, goi.Waker{}) != next {
+		t.Fatal("seeking should hide and restore the next episode")
+	}
+	a.openEpisodePlayer(next.show, next.season, &next.episode)
+	if a.router.Path() != "/shows/watch/second" || a.playback.title != "Example · S2:E1 Return" {
+		t.Fatal("failed to advance into the next season")
+	}
+	if a.playback.lookupNext() != nil {
+		t.Fatal("finale should not offer another episode")
+	}
+	if !a.router.Back() || a.router.Path() != PathHome {
+		t.Fatal("Back should return directly to the original screen")
+	}
+}
+
 func TestEpisodePlayback(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var got localstream.SaveEpisodeWatchstateRequest
