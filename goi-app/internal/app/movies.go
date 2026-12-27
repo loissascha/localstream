@@ -23,7 +23,6 @@ func (a *App) drawMovies(u *goi.UI) {
 		a.openMovieID(id)
 	}
 
-	transparent := goi.Color{R: 1, A: 0}
 	split[1].ScrollArea("alphabet_scroll", split[1].AvailableHeight(), &a.alphabetScroll, func(u *goi.UI) {
 		u.Theme.Height = 15
 		u.Theme.Gap = 4
@@ -34,10 +33,7 @@ func (a *App) drawMovies(u *goi.UI) {
 		u.Space(padding)
 		a.drawAlphabetButtons(u)
 	}, goi.ScrollbarStyle{
-		Track:      goi.Solid(transparent),
-		Thumb:      transparent,
-		HoverThumb: transparent,
-		Width:      0,
+		Hidden: true,
 	})
 }
 
