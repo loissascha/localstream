@@ -8,7 +8,10 @@ import (
 
 func (a *App) drawMovies(u *goi.UI) {
 	movies, revision := a.lclient.Movies()
-	id := a.drawPosterGrid(u, "movies_grid", &a.movieGrid, len(movies), revision, func(i int) poster {
+
+	split := u.Split(goi.Flex(1), goi.Fixed(40))
+
+	id := a.drawPosterGrid(split[0], "movies_grid", &a.movieGrid, len(movies), revision, func(i int) poster {
 		movie := movies[i]
 		p := poster{id: movie.ID, title: movie.Name, url: movie.MediumImageUrl}
 		if movie.Position > 0 {
@@ -19,6 +22,92 @@ func (a *App) drawMovies(u *goi.UI) {
 	if id != "" {
 		a.openMovieID(id)
 	}
+
+	sp2 := split[1].SplitVertical(goi.Flex(1), goi.Dynamic(), goi.Flex(1))
+	a.drawAlphabetButtons(sp2[1])
+}
+
+func (a *App) drawAlphabetButtons(u *goi.UI) (bool, string) {
+	u.Theme.Height = 15
+	if u.Button("A", "A", u.GhostButton()) {
+		return true, "A"
+	}
+	if u.Button("B", "B", u.GhostButton()) {
+		return true, "B"
+	}
+	if u.Button("C", "C", u.GhostButton()) {
+		return true, "C"
+	}
+	if u.Button("D", "D", u.GhostButton()) {
+		return true, "D"
+	}
+	if u.Button("E", "E", u.GhostButton()) {
+		return true, "E"
+	}
+	if u.Button("F", "F", u.GhostButton()) {
+		return true, "F"
+	}
+	if u.Button("G", "G", u.GhostButton()) {
+		return true, "G"
+	}
+	if u.Button("H", "H", u.GhostButton()) {
+		return true, "H"
+	}
+	if u.Button("I", "I", u.GhostButton()) {
+		return true, "I"
+	}
+	if u.Button("J", "J", u.GhostButton()) {
+		return true, "J"
+	}
+	if u.Button("K", "K", u.GhostButton()) {
+		return true, "K"
+	}
+	if u.Button("L", "L", u.GhostButton()) {
+		return true, "L"
+	}
+	if u.Button("M", "M", u.GhostButton()) {
+		return true, "M"
+	}
+	if u.Button("N", "N", u.GhostButton()) {
+		return true, "N"
+	}
+	if u.Button("O", "O", u.GhostButton()) {
+		return true, "O"
+	}
+	if u.Button("P", "P", u.GhostButton()) {
+		return true, "P"
+	}
+	if u.Button("Q", "Q", u.GhostButton()) {
+		return true, "Q"
+	}
+	if u.Button("R", "R", u.GhostButton()) {
+		return true, "R"
+	}
+	if u.Button("S", "S", u.GhostButton()) {
+		return true, "S"
+	}
+	if u.Button("T", "T", u.GhostButton()) {
+		return true, "T"
+	}
+	if u.Button("U", "U", u.GhostButton()) {
+		return true, "U"
+	}
+	if u.Button("V", "V", u.GhostButton()) {
+		return true, "V"
+	}
+	if u.Button("W", "W", u.GhostButton()) {
+		return true, "W"
+	}
+	if u.Button("X", "X", u.GhostButton()) {
+		return true, "X"
+	}
+	if u.Button("Y", "Y", u.GhostButton()) {
+		return true, "Y"
+	}
+	if u.Button("Z", "Z", u.GhostButton()) {
+		return true, "Z"
+	}
+	return false, ""
 }
 
 func (a *App) openMovieID(id string) {
