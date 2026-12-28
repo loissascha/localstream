@@ -1,9 +1,14 @@
 PHONE_APK := dist/android/localstream-phone.apk
 TV_APK := dist/android/localstream.apk
+ANDROID_KEYSTORE ?= $(HOME)/localstream-release.p12
+ANDROID_KEY_ALIAS ?= localstream
+ANDROID_BUILD = go run github.com/loissascha/goi/cmd/goi-android \
+	-id io.localstream.app -name Localstream \
+	-internet -allow-cleartext -icon ./assets/Logo.png
 IOS_BUNDLE_ID ?= io.localstream.app
 
 .PHONY: web build-android build-android-tv install-android install-android-tv
-.PHONY: build-ios install-ios
+.PHONY: release-android build-ios install-ios
 
 web:
 	go run github.com/loissascha/goi/cmd/goi-web -routes / -serve ./cmd/gui
@@ -12,15 +17,25 @@ build-android: APK := $(PHONE_APK)
 build-android-tv: APK := $(TV_APK)
 build-android-tv: TV_FLAG := -tv
 build-android build-android-tv:
-	go run github.com/loissascha/goi/cmd/goi-android \
-		-id io.localstream.app \
-		-name Localstream $(TV_FLAG) \
-		-internet \
-		-icon ./assets/Logo.png \
-		-http-host 192.168.0.100 \
-		-abi armeabi-v7a,arm64-v8a \
-		-o $(APK) \
-		./cmd/gui
+	$(ANDROID_BUILD) $(TV_FLAG) -abi armeabi-v7a,arm64-v8a -o $(APK) ./cmd/gui
+
+# One signed APK for phones and TVs. Increase VERSION_CODE for each release.
+release-android: SHELL := /bin/bash
+release-android:
+	@test -n "$(VERSION)" && test -n "$(VERSION_CODE)" || \
+		{ echo "Usage: make release-android VERSION=1.0.0 VERSION_CODE=1"; exit 1; }
+	@test -f "$(ANDROID_KEYSTORE)" || \
+		{ echo "Missing Android keystore: $(ANDROID_KEYSTORE)"; exit 1; }
+	@set -e; \
+	if [[ -z "$$GOI_ANDROID_STORE_PASS" ]]; then \
+		IFS= read -rs -p 'Keystore password: ' GOI_ANDROID_STORE_PASS; echo; \
+		export GOI_ANDROID_STORE_PASS; \
+	fi; \
+	$(ANDROID_BUILD) -tv -abi armeabi-v7a,arm64-v8a,x86_64 \
+		-release -format apk \
+		-keystore "$(ANDROID_KEYSTORE)" -key-alias "$(ANDROID_KEY_ALIAS)" \
+		-version-name "$(VERSION)" -version-code "$(VERSION_CODE)" \
+		-o "dist/android/localstream-$(VERSION).apk" ./cmd/gui
 
 install-android: build-android
 	adb install -r $(PHONE_APK)
