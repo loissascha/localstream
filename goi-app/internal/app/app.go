@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"image"
 
@@ -21,9 +22,10 @@ const (
 )
 
 type App struct {
-	config  *config.Config
-	lclient *localstream.Localstream
-	router  *goi.Router
+	config   *config.Config
+	lclient  *localstream.Localstream
+	loginErr error
+	router   *goi.Router
 
 	serverSelection
 
@@ -64,7 +66,7 @@ func (a *App) draw(u *goi.UI, waker goi.Waker) {
 		})
 	case PathProfileSelection:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawServerProfileSelection(u, waker)
+			a.drawServerProfileSelection(u)
 		})
 	case PathProfileCreation:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
@@ -129,11 +131,7 @@ func (a *App) goToServerSelectionIfNoActiveServer() bool {
 	// if no server active -> go to server selection
 	activeServer := a.config.ActiveServer()
 	if activeServer == nil {
-		a.lclient = nil
 		a.router.Push(PathServerSelection)
-		return true
-	}
-	if a.lclient == nil {
 		return true
 	}
 	return false
@@ -149,6 +147,27 @@ func (a *App) goToProfileSelectionIfNoAtiveProfile() bool {
 }
 
 func (a *App) update(waker goi.Waker) {
+	// A page update can redirect to a different page drawn in this same frame.
+	server := a.config.ActiveServer()
+	profile := a.config.ActiveProfile()
+	if server == nil {
+		a.lclient = nil
+		a.loginErr = nil
+	} else {
+		if a.lclient == nil || (profile == "" && a.lclient.LoggedIn()) {
+			a.lclient = localstream.NewLocalstream(server.Address)
+			a.lclient.OnLibraryChanged = waker.RequestRedraw
+		}
+		if profile != "" && !a.lclient.LoggedIn() {
+			if a.loginErr == nil {
+				a.loginErr = a.lclient.Login(profile)
+			}
+			if a.loginErr != nil {
+				return
+			}
+		}
+	}
+
 	switch a.router.Path() {
 	case PathServerSelection:
 		a.updateServerSelection()
@@ -181,6 +200,17 @@ func (a *App) update(waker goi.Waker) {
 
 func (a *App) Run(ui *goi.UI) {
 	a.update(ui.Waker())
+	if a.loginErr != nil {
+		ui.Label("Login failed: " + a.loginErr.Error())
+		if ui.Button("retry-login", "Retry") {
+			a.loginErr = nil
+		}
+		if ui.Button("change-profile", "Change Profile") {
+			a.config.SetActiveProfile(context.Background(), "")
+			a.loginErr = nil
+		}
+		return
+	}
 	a.draw(ui, ui.Waker())
 }
 

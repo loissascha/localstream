@@ -1,6 +1,10 @@
 package app
 
-import "github.com/loissascha/goi"
+import (
+	"context"
+
+	"github.com/loissascha/goi"
+)
 
 type createServerProfileState struct {
 	profileName string
@@ -47,6 +51,7 @@ func (a *App) drawServerProfileCreation(u *goi.UI) {
 					if err != nil {
 						panic(err)
 					}
+					a.config.SetActiveProfile(context.Background(), state.profileName)
 					a.router.Push(PathHome)
 				}
 			}
