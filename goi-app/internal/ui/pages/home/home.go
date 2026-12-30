@@ -32,10 +32,12 @@ type homeState struct {
 type HomePage struct {
 	lclient *localstream.Localstream
 	router  *goi.Router
+	app     ui.App
 }
 
-func NewHomePage(lclient *localstream.Localstream, router *goi.Router) *HomePage {
+func NewHomePage(app ui.App, lclient *localstream.Localstream, router *goi.Router) *HomePage {
 	return &HomePage{
+		app:     app,
 		lclient: lclient,
 		router:  router,
 	}
@@ -97,7 +99,7 @@ func (p *HomePage) Run(u *goi.UI) {
 			}
 
 			if result.ShowInfo.MediumImageUrl != "" {
-				// a.drawWebImage(u, result.ShowInfo.MediumImageUrl, 2.0/3) // TODO:
+				p.app.DrawWebImage(u, result.ShowInfo.MediumImageUrl, 2.0/3)
 			}
 			if result.Position > 0 {
 				u.Progress(float32(result.Percentage) / 100)
@@ -110,7 +112,7 @@ func (p *HomePage) Run(u *goi.UI) {
 		if showsResult.Activated != "" {
 			for _, item := range state.continueShowsResult {
 				if item.ID == showsResult.Activated {
-					// a.continueEpisode(item) // TODO:
+					p.app.ContinueEpisode(item)
 					return
 				}
 			}
@@ -126,7 +128,7 @@ func (p *HomePage) Run(u *goi.UI) {
 			}
 
 			if result.MovieInfo.MediumImageUrl != "" {
-				// a.drawWebImage(u, result.MovieInfo.MediumImageUrl, 2.0/3) // TODO:
+				p.app.DrawWebImage(u, result.MovieInfo.MediumImageUrl, 2.0/3)
 			}
 			if result.Position > 0 {
 				u.Progress(float32(result.Percentage) / 100)
@@ -144,7 +146,7 @@ func (p *HomePage) Run(u *goi.UI) {
 			}
 			movie := p.lclient.Movie(res.MovieInfo.ID)
 			if movie != nil {
-				// a.openMovieID(movie.ID) // TODO:
+				p.app.OpenMovieID(movie.ID)
 			}
 		}
 
@@ -169,13 +171,13 @@ func (p *HomePage) Run(u *goi.UI) {
 				return
 			}
 			if show.MediumImageUrl != "" {
-				// a.drawWebImage(u, show.MediumImageUrl, 2.0/3) // TODO:
+				p.app.DrawWebImage(u, show.MediumImageUrl, 2.0/3)
 			}
 			ui.DrawPosterCaption(u, show.Name, show.Year)
 		})
 
 		if result.Activated != "" {
-			// a.openShowID(result.Activated) // TODO:
+			p.app.OpenShowID(result.Activated)
 		}
 
 		movies, revision := p.lclient.Movies()
@@ -198,7 +200,7 @@ func (p *HomePage) Run(u *goi.UI) {
 				return
 			}
 			if movie.MediumImageUrl != "" {
-				// a.drawWebImage(u, movie.MediumImageUrl, 2.0/3) // TODO:
+				p.app.DrawWebImage(u, movie.MediumImageUrl, 2.0/3)
 			}
 			if movie.Position > 0 {
 				u.Progress(float32(movie.Percentage) / 100)
@@ -207,7 +209,7 @@ func (p *HomePage) Run(u *goi.UI) {
 		})
 
 		if result.Activated != "" {
-			// a.openMovieID(result.Activated) // TODO:
+			p.app.OpenMovieID(result.Activated)
 		}
 	})
 }
