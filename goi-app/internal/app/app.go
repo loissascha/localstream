@@ -9,6 +9,7 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/cache"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui/app"
 	"github.com/loissascha/localstream/goi-app/internal/ui/pages/home"
 )
 
@@ -28,6 +29,8 @@ type App struct {
 	loginErr error
 	router   *goi.Router
 
+	apx *app.AppContext
+
 	serverSelection
 
 	imageCache *cache.ImageCache
@@ -44,19 +47,25 @@ type App struct {
 }
 
 type Route interface {
+	OnEnter()
 	Run(u *goi.UI)
+	OnLeave()
 }
 
 func NewApp(c *config.Config, router *goi.Router) *App {
 	return &App{
 		config: c,
 		router: router,
+		apx: &app.AppContext{
+			Config: c,
+		},
 	}
 }
 
 func (a *App) draw(u *goi.UI, waker goi.Waker) {
 	if a.imageCache == nil {
 		a.imageCache = cache.NewImageCache(3, waker)
+		a.apx.ImageCache = a.imageCache
 	}
 	if a.router.Changed() {
 		a.imageCache.Prefetch(nil, image.Point{})
@@ -86,7 +95,7 @@ func (a *App) draw(u *goi.UI, waker goi.Waker) {
 		})
 	case PathHome:
 		if a.homeRoute == nil {
-			a.homeRoute = home.NewHomePage(a, a.lclient, a.router)
+			a.homeRoute = home.NewHomePage(a, a.apx)
 		}
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
@@ -161,6 +170,7 @@ func (a *App) update(waker goi.Waker) {
 		if a.lclient == nil || (profile == "" && a.lclient.LoggedIn()) {
 			a.lclient = localstream.NewLocalstream(server.Address)
 			a.lclient.OnLibraryChanged = waker.RequestRedraw
+			a.apx.LClient = a.lclient
 		}
 		if profile != "" && !a.lclient.LoggedIn() {
 			if a.loginErr == nil {

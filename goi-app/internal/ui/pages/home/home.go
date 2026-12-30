@@ -7,6 +7,7 @@ import (
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 	"github.com/loissascha/localstream/goi-app/internal/ui"
+	"github.com/loissascha/localstream/goi-app/internal/ui/app"
 )
 
 type collectionGrid struct {
@@ -14,7 +15,7 @@ type collectionGrid struct {
 	selection goi.Selection
 }
 
-type homeState struct {
+type homeData struct {
 	continueShowsResult     []localstream.EpisodeWatchstateResponse
 	continueShowsCollection []goi.CollectionItem
 	continueShowsSelected   goi.Selection
@@ -30,59 +31,64 @@ type homeState struct {
 }
 
 type HomePage struct {
-	lclient *localstream.Localstream
-	router  *goi.Router
-	app     ui.App
+	apx *app.AppContext
+	app ui.App
+
+	data *homeData
 }
 
-func NewHomePage(app ui.App, lclient *localstream.Localstream, router *goi.Router) *HomePage {
+func NewHomePage(app ui.App, apx *app.AppContext) *HomePage {
 	return &HomePage{
-		app:     app,
-		lclient: lclient,
-		router:  router,
+		app: app,
+		apx: apx,
 	}
 }
 
-func (p *HomePage) state() (*homeState, error) {
-	state, _ := p.router.State().(*homeState)
-	if state == nil {
-		state = &homeState{}
+func (p *HomePage) state() (*homeData, error) {
+	if p.data == nil {
+		p.data = &homeData{}
 
 		// calculate continue shows
-		wrs, err := p.lclient.LatestShowWatchstates()
+		wrs, err := p.apx.LClient.LatestShowWatchstates()
 		if err != nil {
 			return nil, err
 		}
-		state.continueShowsResult = wrs.Watchstates
+		p.data.continueShowsResult = wrs.Watchstates
 		newCollection := []goi.CollectionItem{}
 		for _, w := range wrs.Watchstates {
 			newCollection = append(newCollection, goi.CollectionItem{
 				ID: w.ID,
 			})
 		}
-		state.continueShowsCollection = newCollection
+		p.data.continueShowsCollection = newCollection
 
 		// calculate continue movies
-		resp, err := p.lclient.LatestMovieWatchstates()
+		resp, err := p.apx.LClient.LatestMovieWatchstates()
 		if err != nil {
 			return nil, err
 		}
-		state.continueMoviesResult = resp.Watchstates
+		p.data.continueMoviesResult = resp.Watchstates
 		newCollection = []goi.CollectionItem{}
 		for _, w := range resp.Watchstates {
 			newCollection = append(newCollection, goi.CollectionItem{
 				ID: w.ID,
 			})
 		}
-		state.continueMoviesCollection = newCollection
-
-		p.router.SetState(state)
+		p.data.continueMoviesCollection = newCollection
 	}
-	return state, nil
+	return p.data, nil
+}
+
+func (p *HomePage) OnEnter() {
+	fmt.Println("Home Page Entered")
+}
+
+func (p *HomePage) OnLeave() {
+	fmt.Println("Home Page Leave")
 }
 
 func (p *HomePage) Run(u *goi.UI) {
-	if p.lclient == nil {
+	if p.apx.LClient == nil {
 		u.Label("Lclient nil")
 		return
 	}
@@ -149,14 +155,14 @@ func (p *HomePage) Run(u *goi.UI) {
 					break
 				}
 			}
-			movie := p.lclient.Movie(res.MovieInfo.ID)
+			movie := p.apx.LClient.Movie(res.MovieInfo.ID)
 			if movie != nil {
 				p.app.OpenMovieID(movie.ID)
 			}
 		}
 
 		// Keep the library's source order intact for the alphabetical grids.
-		shows, revision := p.lclient.Shows()
+		shows, revision := p.apx.LClient.Shows()
 		if revision != state.showsRevision {
 			shows = slices.Clone(shows)
 			slices.SortStableFunc(shows, func(a, b *localstream.ShowInfo) int {
@@ -170,7 +176,7 @@ func (p *HomePage) Run(u *goi.UI) {
 		}
 
 		result = ui.DrawHomeRow(u, "recent_show_grid", "Recent Shows", state.recentShows.items, &state.recentShows.selection, 3, func(u *goi.UI, cc goi.CollectionCell) {
-			show := p.lclient.Show(cc.Item.ID)
+			show := p.apx.LClient.Show(cc.Item.ID)
 			if show == nil {
 				u.Label("show not found")
 				return
@@ -185,7 +191,7 @@ func (p *HomePage) Run(u *goi.UI) {
 			p.app.OpenShowID(result.Activated)
 		}
 
-		movies, revision := p.lclient.Movies()
+		movies, revision := p.apx.LClient.Movies()
 		if revision != state.moviesRevision {
 			movies = slices.Clone(movies)
 			slices.SortStableFunc(movies, func(a, b *localstream.MovieInfo) int {
@@ -199,7 +205,7 @@ func (p *HomePage) Run(u *goi.UI) {
 		}
 
 		result = ui.DrawHomeRow(u, "recent_movies_grid", "Recent Movies", state.recentMovies.items, &state.recentMovies.selection, 3, func(u *goi.UI, cc goi.CollectionCell) {
-			movie := p.lclient.Movie(cc.Item.ID)
+			movie := p.apx.LClient.Movie(cc.Item.ID)
 			if movie == nil {
 				u.Label("movie not found")
 				return
