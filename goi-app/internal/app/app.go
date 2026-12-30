@@ -84,6 +84,14 @@ func (a *App) draw(u *goi.UI, waker goi.Waker) {
 			a.drawTopMenu(u)
 			a.drawShows(u)
 		})
+	case PathHome:
+		if a.homeRoute == nil {
+			a.homeRoute = home.NewHomePage(a, a.lclient, a.router)
+		}
+		Padding(u, u.Theme.Padding, func(u *goi.UI) {
+			a.drawTopMenu(u)
+			a.homeRoute.Run(u)
+		})
 	case PathMovies:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
@@ -206,17 +214,6 @@ func (a *App) Run(ui *goi.UI) {
 		return
 	}
 	a.draw(ui, ui.Waker())
-
-	switch a.router.Path() {
-	case PathHome:
-		if a.homeRoute == nil {
-			a.homeRoute = home.NewHomePage(a, a.lclient, a.router)
-		}
-		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
-			a.drawTopMenu(u)
-			a.homeRoute.Run(u)
-		})
-	}
 }
 
 func Padding(u *goi.UI, padding float32, layout func(*goi.UI)) {
