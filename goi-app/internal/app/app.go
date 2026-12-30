@@ -229,6 +229,14 @@ func Padding(u *goi.UI, padding float32, layout func(*goi.UI)) {
 	}, layout)
 }
 
-func (a *App) SwitchPage(newPage string) {
+func (a *App) SwitchPage(newPage string) error {
+	r, found := a.protectedRoutes[newPage]
+	if !found {
+		return fmt.Errorf("route not found")
+	}
+	oldRoute, _ := a.protectedRoutes[a.router.Path()]
+	oldRoute.OnLeave()
 	a.router.Push(newPage)
+	r.OnEnter()
+	return nil
 }
