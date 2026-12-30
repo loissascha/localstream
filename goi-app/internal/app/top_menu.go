@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"uuid"
 
@@ -44,8 +45,21 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 		HorizontalAlign: goi.AlignRight,
 		VerticalAlign:   goi.AlignTop,
 	}, func(u *goi.UI) {
-		if u.Button("change_server", "Change Server", u.DangerButton()) {
-			a.config.SetActiveServer(context.Background(), uuid.Nil())
-		}
+		u.MenuBar("change_server", []goi.MenuItem{
+			{
+				Label: "Settings",
+				Submenu: []goi.MenuItem{
+					{Label: "Change Profile", Action: func() {
+						fmt.Println("Change Profile clicked!")
+						a.config.SetActiveProfile(context.Background(), "")
+						// TODO: some stuff needs to be reset when profiles are switched
+					}},
+					{Label: "Change Server", Action: func() {
+						fmt.Println("Change Server clicked!")
+						a.config.SetActiveServer(context.Background(), uuid.Nil())
+					}},
+				},
+			},
+		})
 	})
 }
