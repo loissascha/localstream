@@ -13,6 +13,7 @@ import (
 const (
 	PathServerSelection  = "/server-selection"
 	PathProfileSelection = "/profile-selection"
+	PathProfileCreation  = "/profile-creation"
 	PathHome             = "/"
 	PathShows            = "/shows"
 	PathMovies           = "/movies"
@@ -64,6 +65,10 @@ func (a *App) draw(u *goi.UI) {
 	case PathProfileSelection:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawServerProfileSelection(u)
+		})
+	case PathProfileCreation:
+		Padding(u, u.Theme.Padding, func(u *goi.UI) {
+			a.drawServerProfileCreation(u)
 		})
 	case PathHome:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
@@ -143,11 +148,16 @@ func (a *App) update(waker goi.Waker) {
 	// if no profile selected -> profile selection screen
 	activeProfile := a.config.ActiveProfile()
 	if activeProfile == "" {
-		a.router.Push(PathProfileSelection)
+		switch a.router.Path() {
+		case PathProfileSelection:
+		case PathProfileCreation:
+		default:
+			a.router.Push(PathProfileSelection)
+		}
 		return
 	}
 	// if profile selected but on selection path -> go to home
-	if a.router.Path() == PathProfileSelection {
+	if a.router.Path() == PathProfileSelection || a.router.Path() == PathProfileCreation {
 		a.router.Push(PathHome)
 	}
 
