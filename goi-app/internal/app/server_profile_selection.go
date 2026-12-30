@@ -22,11 +22,20 @@ func (a *App) drawServerProfileSelection(u *goi.UI) {
 				return
 			}
 
+			if len(pr) == 0 {
+				u.Label("No profiles yet. Create one!")
+			}
 			for _, p := range pr {
 				if u.Button(fmt.Sprintf("prfile_%d", p.ID), fmt.Sprintf("%s", p.Username), u.PrimaryButton()) {
 					a.config.SetActiveProfile(context.Background(), p.Username)
 					a.router.Push("/home")
 				}
+			}
+
+			u.Separator()
+
+			if u.Button("add_profile_button", "Add Profile", u.GhostButton()) {
+
 			}
 
 			if u.Button("change_server", "Change Server", u.DangerButton()) {
