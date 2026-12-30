@@ -25,7 +25,7 @@ func (a *App) drawShows(u *goi.UI) {
 		return poster{id: show.ID, title: show.Name, year: show.Year, url: show.MediumImageUrl}
 	})
 	if id != "" {
-		a.openShowID(id)
+		a.OpenShowID(id)
 	}
 
 	split[1].ScrollArea("alphabet_scroll", split[1].AvailableHeight(), &a.alphabetScroll, func(u *goi.UI) {
@@ -42,7 +42,7 @@ func (a *App) drawShows(u *goi.UI) {
 	})
 }
 
-func (a *App) openShowID(id string) {
+func (a *App) OpenShowID(id string) {
 	show := a.lclient.Show(id)
 	if show != nil {
 		a.router.Push(fmt.Sprintf("%s/%s", PathShows, id))

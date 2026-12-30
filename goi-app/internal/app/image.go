@@ -14,7 +14,7 @@ func webImageSize(width, scale, ratio float32) image.Point {
 	return image.Pt(w, int(math.Ceil(float64(float32(w)/ratio))))
 }
 
-func (a *App) drawWebImage(u *goi.UI, url string, ratio float32) {
+func (a *App) DrawWebImage(u *goi.UI, url string, ratio float32) {
 	size := webImageSize(u.AvailableWidth(), u.Scale(), ratio)
 	if size.X > 0 {
 		u.ImageRatio(a.imageCache.GetCachedWebImage(url, size), ratio, goi.ImageCover)

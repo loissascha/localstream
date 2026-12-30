@@ -9,6 +9,7 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/cache"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui/pages/home"
 )
 
 const (
@@ -39,12 +40,7 @@ type App struct {
 
 	alphabetScroll float32
 
-	protectedRoutes []RouteInfo
-}
-
-type RouteInfo struct {
-	Path  string
-	Route Route
+	homeRoute Route
 }
 
 type Route interface {
@@ -82,11 +78,6 @@ func (a *App) draw(u *goi.UI, waker goi.Waker) {
 	case PathProfileCreation:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawServerProfileCreation(u)
-		})
-	case PathHome:
-		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawTopMenu(u)
-			a.drawHome(u)
 		})
 	case PathShows:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
@@ -127,12 +118,6 @@ func (a *App) draw(u *goi.UI, waker goi.Waker) {
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawTopMenu(u)
 				a.drawShowDetails(u, p["id"])
-			})
-		} else {
-			Padding(u, u.Theme.Padding, func(u *goi.UI) {
-				a.drawTopMenu(u)
-				u.Label(a.router.Path())
-				u.Label("Page not found")
 			})
 		}
 	}
@@ -186,8 +171,6 @@ func (a *App) update(waker goi.Waker) {
 		a.updateServerProfileSelection()
 	case PathProfileCreation:
 		a.updateServerProfileCreation()
-	case PathHome:
-		a.updateHome()
 	case PathShows:
 		a.updateShows()
 	case PathMovies:
@@ -223,6 +206,17 @@ func (a *App) Run(ui *goi.UI) {
 		return
 	}
 	a.draw(ui, ui.Waker())
+
+	switch a.router.Path() {
+	case PathHome:
+		if a.homeRoute == nil {
+			a.homeRoute = home.NewHomePage(a, a.lclient, a.router)
+		}
+		Padding(ui, ui.Theme.Padding, func(u *goi.UI) {
+			a.drawTopMenu(u)
+			a.homeRoute.Run(u)
+		})
+	}
 }
 
 func Padding(u *goi.UI, padding float32, layout func(*goi.UI)) {

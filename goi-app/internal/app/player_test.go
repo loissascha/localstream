@@ -114,7 +114,7 @@ func TestEpisodePlayback(t *testing.T) {
 			progress := localstream.WatchstateInfo{Position: 12.5}
 			if origin == PathHome {
 				a.router.SetState(&homeState{})
-				a.continueEpisode(localstream.EpisodeWatchstateResponse{
+				a.ContinueEpisode(localstream.EpisodeWatchstateResponse{
 					ID: "watchstate", ShowInfo: show, SeasonInfo: season, EpisodeInfo: episode, WatchstateInfo: progress,
 				})
 			} else {

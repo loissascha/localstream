@@ -81,7 +81,7 @@ func (a *App) drawHome(u *goi.UI) {
 			}
 
 			if result.ShowInfo.MediumImageUrl != "" {
-				a.drawWebImage(u, result.ShowInfo.MediumImageUrl, 2.0/3)
+				a.DrawWebImage(u, result.ShowInfo.MediumImageUrl, 2.0/3)
 			}
 			if result.Position > 0 {
 				u.Progress(float32(result.Percentage) / 100)
@@ -94,7 +94,7 @@ func (a *App) drawHome(u *goi.UI) {
 		if showsResult.Activated != "" {
 			for _, item := range state.continueShowsResult {
 				if item.ID == showsResult.Activated {
-					a.continueEpisode(item)
+					a.ContinueEpisode(item)
 					return
 				}
 			}
@@ -110,7 +110,7 @@ func (a *App) drawHome(u *goi.UI) {
 			}
 
 			if result.MovieInfo.MediumImageUrl != "" {
-				a.drawWebImage(u, result.MovieInfo.MediumImageUrl, 2.0/3)
+				a.DrawWebImage(u, result.MovieInfo.MediumImageUrl, 2.0/3)
 			}
 			if result.Position > 0 {
 				u.Progress(float32(result.Percentage) / 100)
@@ -128,7 +128,7 @@ func (a *App) drawHome(u *goi.UI) {
 			}
 			movie := a.lclient.Movie(res.MovieInfo.ID)
 			if movie != nil {
-				a.openMovieID(movie.ID)
+				a.OpenMovieID(movie.ID)
 			}
 		}
 
@@ -153,13 +153,13 @@ func (a *App) drawHome(u *goi.UI) {
 				return
 			}
 			if show.MediumImageUrl != "" {
-				a.drawWebImage(u, show.MediumImageUrl, 2.0/3)
+				a.DrawWebImage(u, show.MediumImageUrl, 2.0/3)
 			}
 			drawPosterCaption(u, show.Name, show.Year)
 		})
 
 		if result.Activated != "" {
-			a.openShowID(result.Activated)
+			a.OpenShowID(result.Activated)
 		}
 
 		movies, revision := a.lclient.Movies()
@@ -182,7 +182,7 @@ func (a *App) drawHome(u *goi.UI) {
 				return
 			}
 			if movie.MediumImageUrl != "" {
-				a.drawWebImage(u, movie.MediumImageUrl, 2.0/3)
+				a.DrawWebImage(u, movie.MediumImageUrl, 2.0/3)
 			}
 			if movie.Position > 0 {
 				u.Progress(float32(movie.Percentage) / 100)
@@ -191,13 +191,13 @@ func (a *App) drawHome(u *goi.UI) {
 		})
 
 		if result.Activated != "" {
-			a.openMovieID(result.Activated)
+			a.OpenMovieID(result.Activated)
 		}
 	})
 
 }
 
-func (a *App) continueEpisode(item localstream.EpisodeWatchstateResponse) {
+func (a *App) ContinueEpisode(item localstream.EpisodeWatchstateResponse) {
 	item.EpisodeInfo.Watchstate = item.WatchstateInfo
 	// Reload Continue Shows on return, as the next episode may now be due.
 	a.router.SetState(nil)

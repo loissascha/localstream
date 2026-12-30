@@ -43,7 +43,7 @@ func (a *App) drawMovies(u *goi.UI) {
 		return p
 	})
 	if id != "" {
-		a.openMovieID(id)
+		a.OpenMovieID(id)
 	}
 
 	split[1].ScrollArea("alphabet_scroll", split[1].AvailableHeight(), &a.alphabetScroll, func(u *goi.UI) {
@@ -143,7 +143,7 @@ func (a *App) drawAlphabetButtons(u *goi.UI) (bool, string) {
 	return false, ""
 }
 
-func (a *App) openMovieID(id string) {
+func (a *App) OpenMovieID(id string) {
 	movie := a.lclient.Movie(id)
 	if movie != nil {
 		a.router.Push(fmt.Sprintf("%s/%s", PathMovies, id))

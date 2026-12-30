@@ -176,7 +176,7 @@ func (a *App) drawPosterGrid(u *goi.UI, id string, grid *posterGrid, count int, 
 		p := at(grid.order[i])
 		u.Theme.Gap = 0
 		if p.url != "" {
-			a.drawWebImage(u, p.url, 2.0/3)
+			a.DrawWebImage(u, p.url, 2.0/3)
 		}
 		if p.progress > 0 {
 			u.Progress(p.progress)

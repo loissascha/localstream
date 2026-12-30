@@ -141,14 +141,14 @@ func (a *App) drawCollections(u *goi.UI, id string) {
 		case 0:
 			u.Label("No artwork", goi.LabelStyle{Height: u.AvailableWidth() * 1.5, Align: goi.AlignCenter, Text: u.Theme.Muted})
 		case 1:
-			a.drawWebImage(u, urls[0], 2.0/3)
+			a.DrawWebImage(u, urls[0], 2.0/3)
 		default:
 			if len(urls) == 2 {
 				u.Space(u.AvailableWidth() * 0.375)
 			}
 			cols := u.Columns(2)
 			for i, url := range urls {
-				a.drawWebImage(cols[i%2], url, 2.0/3)
+				a.DrawWebImage(cols[i%2], url, 2.0/3)
 			}
 			if len(urls) == 2 {
 				u.Space(u.AvailableWidth() * 0.375)
@@ -180,12 +180,12 @@ func (a *App) drawCollectionDetails(u *goi.UI, state *collectionsState) {
 		u.Label("Shows")
 		result := drawGrid(u, "collection_shows", goi.AutoHeight, state.shows.items, &state.shows.selection, func(u *goi.UI, cell goi.CollectionCell) {
 			if show := a.lclient.Show(cell.Item.ID); show != nil {
-				a.drawWebImage(u, show.MediumImageUrl, 2.0/3)
+				a.DrawWebImage(u, show.MediumImageUrl, 2.0/3)
 			}
 			u.Label(cell.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 		})
 		if result.Activated != "" {
-			a.openShowID(result.Activated)
+			a.OpenShowID(result.Activated)
 			return
 		}
 	}
@@ -193,7 +193,7 @@ func (a *App) drawCollectionDetails(u *goi.UI, state *collectionsState) {
 		u.Label("Movies")
 		result := drawGrid(u, "collection_movies", goi.AutoHeight, state.movies.items, &state.movies.selection, func(u *goi.UI, cell goi.CollectionCell) {
 			if movie := a.lclient.Movie(cell.Item.ID); movie != nil {
-				a.drawWebImage(u, movie.MediumImageUrl, 2.0/3)
+				a.DrawWebImage(u, movie.MediumImageUrl, 2.0/3)
 				if movie.Position > 0 {
 					u.Progress(float32(movie.Percentage) / 100)
 				}
@@ -201,7 +201,7 @@ func (a *App) drawCollectionDetails(u *goi.UI, state *collectionsState) {
 			u.Label(cell.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 		})
 		if result.Activated != "" {
-			a.openMovieID(result.Activated)
+			a.OpenMovieID(result.Activated)
 		}
 	}
 }
