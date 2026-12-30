@@ -6,12 +6,30 @@ ANDROID_BUILD = go run github.com/loissascha/goi/cmd/goi-android \
 	-id io.localstream.app -name Localstream \
 	-internet -allow-cleartext -icon ./assets/Logo.png
 IOS_BUNDLE_ID ?= io.localstream.app
+LINUX_ARCH ?= amd64
+MACOS_ARCH ?= arm64
 
 .PHONY: web build-android build-android-tv install-android install-android-tv
 .PHONY: release-android build-ios install-ios
+.PHONY: build-desktop build-linux build-windows build-macos
 
 web:
 	go run github.com/loissascha/goi/cmd/goi-web -routes / -serve ./cmd/gui
+
+build-desktop: build-linux build-windows build-macos
+
+build-linux:
+	CGO_ENABLED=0 GOOS=linux GOARCH=$(LINUX_ARCH) go build -trimpath \
+		-o dist/linux-$(LINUX_ARCH)/localstream ./cmd/gui
+
+# Goi's Windows video backend requires amd64.
+build-windows:
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-H=windowsgui" \
+		-o dist/windows-amd64/localstream.exe ./cmd/gui
+
+build-macos:
+	CGO_ENABLED=0 GOOS=darwin GOARCH=$(MACOS_ARCH) go build -trimpath \
+		-o dist/macos-$(MACOS_ARCH)/localstream ./cmd/gui
 
 build-android: APK := $(PHONE_APK)
 build-android-tv: APK := $(TV_APK)
