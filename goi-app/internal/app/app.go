@@ -11,16 +11,7 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 	"github.com/loissascha/localstream/goi-app/internal/ui/app"
 	"github.com/loissascha/localstream/goi-app/internal/ui/pages/home"
-)
-
-const (
-	PathServerSelection  = "/server-selection"
-	PathProfileSelection = "/profile-selection"
-	PathProfileCreation  = "/profile-creation"
-	PathHome             = "/"
-	PathShows            = "/shows"
-	PathMovies           = "/movies"
-	PathCollections      = "/collections"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 type App struct {
@@ -61,7 +52,7 @@ func NewApp(c *config.Config, router *goi.Router) *App {
 		},
 		protectedRoutes: map[string]Route{},
 	}
-	a.protectedRoutes[PathHome] = home.NewHomePage(a, a.apx)
+	a.protectedRoutes[path.Home] = home.NewHomePage(a, a.apx)
 	return a
 }
 
@@ -78,50 +69,50 @@ func (a *App) draw(u *goi.UI, waker goi.Waker) {
 		a.closePlayer()
 	}
 
-	path := a.router.Path()
-	protPath, found := a.protectedRoutes[path]
+	pth := a.router.Path()
+	protPath, found := a.protectedRoutes[pth]
 	if found {
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
 			protPath.Run(u)
 		})
 	} else {
-		switch path {
-		case PathServerSelection:
+		switch pth {
+		case path.ServerSelection:
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawServerSelection(u)
 			})
-		case PathProfileSelection:
+		case path.ProfileSelection:
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawServerProfileSelection(u)
 			})
-		case PathProfileCreation:
+		case path.ProfileCreation:
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawServerProfileCreation(u)
 			})
-		case PathShows:
+		case path.Shows:
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawTopMenu(u)
 				a.drawShows(u)
 			})
-		case PathMovies:
+		case path.Movies:
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawTopMenu(u)
 				a.drawMovies(u)
 			})
-		case PathCollections:
+		case path.Collections:
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawTopMenu(u)
-				if a.router.Path() == PathCollections {
+				if a.router.Path() == path.Collections {
 					a.drawCollections(u, "")
 				}
 			})
 		default:
-			_, moviePlayer := a.router.Match(PathMovies + "/watch/:id")
-			_, episodePlayer := a.router.Match(PathShows + "/watch/:id")
+			_, moviePlayer := a.router.Match(path.Movies + "/watch/:id")
+			_, episodePlayer := a.router.Match(path.Shows + "/watch/:id")
 			if moviePlayer || episodePlayer {
 				a.drawPlayer(u)
-			} else if p, ok := a.router.Match(PathCollections + "/:id"); ok {
+			} else if p, ok := a.router.Match(path.Collections + "/:id"); ok {
 				path := a.router.Path()
 				Padding(u, u.Theme.Padding, func(u *goi.UI) {
 					a.drawTopMenu(u)
@@ -129,12 +120,12 @@ func (a *App) draw(u *goi.UI, waker goi.Waker) {
 						a.drawCollections(u, p["id"])
 					}
 				})
-			} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathMovies)); ok { // movie details
+			} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", path.Movies)); ok { // movie details
 				Padding(u, u.Theme.Padding, func(u *goi.UI) {
 					a.drawTopMenu(u)
 					a.drawMovieDetails(u, p["id"])
 				})
-			} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathShows)); ok { // show details
+			} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", path.Shows)); ok { // show details
 				Padding(u, u.Theme.Padding, func(u *goi.UI) {
 					a.drawTopMenu(u)
 					a.drawShowDetails(u, p["id"])
@@ -149,7 +140,7 @@ func (a *App) goToServerSelectionIfNoActiveServer() bool {
 	// if no server active -> go to server selection
 	activeServer := a.config.ActiveServer()
 	if activeServer == nil {
-		a.router.Push(PathServerSelection)
+		a.router.Push(path.ServerSelection)
 		return true
 	}
 	return false
@@ -158,7 +149,7 @@ func (a *App) goToServerSelectionIfNoActiveServer() bool {
 func (a *App) goToProfileSelectionIfNoAtiveProfile() bool {
 	activeProfile := a.config.ActiveProfile()
 	if activeProfile == "" {
-		a.router.Push(PathProfileSelection)
+		a.router.Push(path.ProfileSelection)
 		return true
 	}
 	return false
@@ -188,28 +179,28 @@ func (a *App) update(waker goi.Waker) {
 	}
 
 	switch a.router.Path() {
-	case PathServerSelection:
+	case path.ServerSelection:
 		a.updateServerSelection()
-	case PathProfileSelection:
+	case path.ProfileSelection:
 		a.updateServerProfileSelection()
-	case PathProfileCreation:
+	case path.ProfileCreation:
 		a.updateServerProfileCreation()
-	case PathShows:
+	case path.Shows:
 		a.updateShows()
-	case PathMovies:
+	case path.Movies:
 		a.updateMovies()
-	case PathCollections:
+	case path.Collections:
 		a.updateCollections()
 	default:
-		_, moviePlayer := a.router.Match(PathMovies + "/watch/:id")
-		_, episodePlayer := a.router.Match(PathShows + "/watch/:id")
+		_, moviePlayer := a.router.Match(path.Movies + "/watch/:id")
+		_, episodePlayer := a.router.Match(path.Shows + "/watch/:id")
 		if moviePlayer || episodePlayer { // player
 			a.updatePlayer()
-		} else if _, ok := a.router.Match(PathCollections + "/:id"); ok { // collection details
+		} else if _, ok := a.router.Match(path.Collections + "/:id"); ok { // collection details
 			a.updateCollectionDetails()
-		} else if _, ok := a.router.Match(fmt.Sprintf("%s/:id", PathMovies)); ok { // movie details
+		} else if _, ok := a.router.Match(fmt.Sprintf("%s/:id", path.Movies)); ok { // movie details
 			a.updateMovieDetails()
-		} else if _, ok := a.router.Match(fmt.Sprintf("%s/:id", PathShows)); ok { // show details
+		} else if _, ok := a.router.Match(fmt.Sprintf("%s/:id", path.Shows)); ok { // show details
 			a.updateShowDetails()
 		}
 	}

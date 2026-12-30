@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 func (a *App) updateShows() {
@@ -45,6 +46,6 @@ func (a *App) drawShows(u *goi.UI) {
 func (a *App) OpenShowID(id string) {
 	show := a.lclient.Show(id)
 	if show != nil {
-		a.router.Push(fmt.Sprintf("%s/%s", PathShows, id))
+		a.router.Push(fmt.Sprintf("%s/%s", path.Shows, id))
 	}
 }

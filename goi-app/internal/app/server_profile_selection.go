@@ -6,6 +6,7 @@ import (
 	"uuid"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 func (a *App) updateServerProfileSelection() {
@@ -15,7 +16,7 @@ func (a *App) updateServerProfileSelection() {
 
 	activeProfile := a.config.ActiveProfile()
 	if activeProfile != "" {
-		a.router.Push(PathHome)
+		a.router.Push(path.Home)
 		return
 	}
 }
@@ -40,19 +41,19 @@ func (a *App) drawServerProfileSelection(u *goi.UI) {
 			for _, p := range pr {
 				if u.Button(fmt.Sprintf("prfile_%d", p.ID), fmt.Sprintf("%s", p.Username), u.PrimaryButton()) {
 					a.config.SetActiveProfile(context.Background(), p.Username)
-					a.router.Push(PathHome)
+					a.router.Push(path.Home)
 				}
 			}
 
 			u.Separator()
 
 			if u.Button("add_profile_button", "Add Profile", u.GhostButton()) {
-				a.router.Push(PathProfileCreation)
+				a.router.Push(path.ProfileCreation)
 			}
 
 			if u.Button("change_server", "Change Server", u.DangerButton()) {
 				a.config.SetActiveServer(context.Background(), uuid.Nil())
-				a.router.Push(PathServerSelection)
+				a.router.Push(path.ServerSelection)
 			}
 		})
 	})

@@ -8,6 +8,7 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/assets"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 func (a *App) drawTopMenu(ui *goi.UI) {
@@ -27,11 +28,11 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 		VerticalAlign:   goi.AlignBottom,
 	}, func(u *goi.UI) {
 		labels := []string{"Home", "Shows", "Movies", "Collections"}
-		paths := []string{PathHome, PathShows, PathMovies, PathCollections}
+		paths := []string{path.Home, path.Shows, path.Movies, path.Collections}
 
 		selected := slices.Index(paths, a.router.Path())
-		if _, ok := a.router.Match(PathCollections + "/:id"); ok {
-			selected = slices.Index(paths, PathCollections)
+		if _, ok := a.router.Match(path.Collections + "/:id"); ok {
+			selected = slices.Index(paths, path.Collections)
 		}
 		if selected < 0 {
 			selected = 0

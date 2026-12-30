@@ -14,6 +14,7 @@ import (
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/cache"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 func TestCollectionNavigation(t *testing.T) {
@@ -34,9 +35,9 @@ func TestCollectionNavigation(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	a := &App{router: goi.NewRouter(PathCollections), lclient: localstream.NewLocalstream(server.URL), imageCache: cache.NewImageCache(0, goi.Waker{})}
+	a := &App{router: goi.NewRouter(path.Collections), lclient: localstream.NewLocalstream(server.URL), imageCache: cache.NewImageCache(0, goi.Waker{})}
 	window, draw := tvWindow(t, func(u *goi.UI) {
-		p, _ := a.router.Match(PathCollections + "/:id")
+		p, _ := a.router.Match(path.Collections + "/:id")
 		a.drawCollections(u, p["id"])
 	})
 	load := func() *collectionsState {

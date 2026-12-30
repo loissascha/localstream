@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 type createServerProfileState struct {
@@ -17,7 +18,7 @@ func (a *App) updateServerProfileCreation() {
 
 	activeProfile := a.config.ActiveProfile()
 	if activeProfile != "" {
-		a.router.Push(PathHome)
+		a.router.Push(path.Home)
 		return
 	}
 }
@@ -52,13 +53,13 @@ func (a *App) drawServerProfileCreation(u *goi.UI) {
 						panic(err)
 					}
 					a.config.SetActiveProfile(context.Background(), state.profileName)
-					a.router.Push(PathHome)
+					a.router.Push(path.Home)
 				}
 			}
 
 			u.Separator()
 			if u.Button("back-button", "Back", u.DangerButton()) {
-				a.router.Push(PathProfileSelection)
+				a.router.Push(path.ProfileSelection)
 			}
 		})
 	})

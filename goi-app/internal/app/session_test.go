@@ -9,6 +9,7 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/config"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 func TestStartupSession(t *testing.T) {
@@ -30,29 +31,29 @@ func TestStartupSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := NewApp(c, goi.NewRouter(PathHome))
+	a := NewApp(c, goi.NewRouter(path.Home))
 	a.update(goi.Waker{})
-	if a.router.Path() != PathServerSelection {
+	if a.router.Path() != path.ServerSelection {
 		t.Fatal("expected server selection on first launch")
 	}
 	if err := c.AddServer(t.Context(), server.URL); err != nil {
 		t.Fatal(err)
 	}
 	a.update(goi.Waker{})
-	if a.router.Path() != PathProfileSelection || a.lclient == nil || a.lclient.OnLibraryChanged == nil {
+	if a.router.Path() != path.ProfileSelection || a.lclient == nil || a.lclient.OnLibraryChanged == nil {
 		t.Fatal("profile selection needs a client in the same frame")
 	}
 	if err := c.SetActiveProfile(t.Context(), "alice"); err != nil {
 		t.Fatal(err)
 	}
 	a.update(goi.Waker{})
-	if a.router.Path() != PathHome || !a.lclient.LoggedIn() {
+	if a.router.Path() != path.Home || !a.lclient.LoggedIn() {
 		t.Fatal("expected login before drawing home")
 	}
 
-	a = NewApp(c, goi.NewRouter(PathHome))
+	a = NewApp(c, goi.NewRouter(path.Home))
 	a.update(goi.Waker{})
-	if a.lclient == nil || !a.lclient.LoggedIn() || a.router.Path() != PathHome {
+	if a.lclient == nil || !a.lclient.LoggedIn() || a.router.Path() != path.Home {
 		t.Fatal("saved profile was not restored on startup")
 	}
 	a.update(goi.Waker{})
@@ -63,7 +64,7 @@ func TestStartupSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.update(goi.Waker{})
-	if a.router.Path() != PathProfileSelection || a.lclient == nil || a.lclient.LoggedIn() {
+	if a.router.Path() != path.ProfileSelection || a.lclient == nil || a.lclient.LoggedIn() {
 		t.Fatal("changing profiles should clear the previous session")
 	}
 }

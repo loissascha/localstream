@@ -8,6 +8,7 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 type collectionGrid struct {
@@ -157,7 +158,7 @@ func (a *App) drawCollections(u *goi.UI, id string) {
 		u.Label(cell.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 	})
 	if result.Activated != "" {
-		a.router.Push(PathCollections + "/" + result.Activated)
+		a.router.Push(path.Collections + "/" + result.Activated)
 	}
 }
 

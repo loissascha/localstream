@@ -8,6 +8,7 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 type serverSelection struct {
@@ -21,7 +22,7 @@ func (a *App) updateServerSelection() {
 	// if server active but on server selection screen -> go to path selection
 	activeServer := a.config.ActiveServer()
 	if activeServer != nil {
-		a.router.Push(PathProfileSelection)
+		a.router.Push(path.ProfileSelection)
 		return
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/loissascha/goi"
 	"github.com/loissascha/goi/video"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 type playback struct {
@@ -42,7 +43,7 @@ func (a *App) openMoviePlayer(movie *localstream.MovieInfo) {
 	if movie.Finished {
 		position = 0
 	}
-	a.openPlayer(PathMovies+"/watch/"+movie.ID, movie.Name, client.GetMoviePlaybackUrl(movie.ID), position,
+	a.openPlayer(path.Movies+"/watch/"+movie.ID, movie.Name, client.GetMoviePlaybackUrl(movie.ID), position,
 		func(position, duration float64) error {
 			info, err := client.SaveMovieWatchstate(localstream.SaveMovieWatchstateRequest{
 				MovieID: movie.ID, Position: position, Duration: duration,
@@ -61,7 +62,7 @@ func (a *App) openEpisodePlayer(show *localstream.ShowInfo, season localstream.S
 	if episode.Watchstate.Finished {
 		position = 0
 	}
-	p := a.openPlayer(PathShows+"/watch/"+episode.ID, title, client.GetEpisodePlaybackUrl(episode.ID), position,
+	p := a.openPlayer(path.Shows+"/watch/"+episode.ID, title, client.GetEpisodePlaybackUrl(episode.ID), position,
 		func(position, duration float64) error {
 			info, err := client.SaveEpisodeWatchstate(localstream.SaveEpisodeWatchstateRequest{
 				ShowID: show.ID, SeasonID: season.ID, EpisodeID: episode.ID,
@@ -161,13 +162,13 @@ func (a *App) drawPlayer(u *goi.UI) {
 	p := a.playback
 	if p == nil {
 		// A history entry can outlive its player.
-		a.router.Replace(PathHome)
+		a.router.Replace(path.Home)
 		return
 	}
 	state := p.player.State()
 	next := p.nextEpisode(state, u.Waker())
 	advance := a.drawVideoOverlay(u, p.player, state, p.title, next != nil, func() {
-		a.router.Replace(PathHome)
+		a.router.Replace(path.Home)
 	}, func() {
 		a.router.Back()
 	})

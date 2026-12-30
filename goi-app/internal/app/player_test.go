@@ -11,6 +11,7 @@ import (
 	"github.com/loissascha/goi"
 	"github.com/loissascha/goi/video"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 func TestMoviePlayback(t *testing.T) {
@@ -56,7 +57,7 @@ func TestNextEpisode(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	a := &App{router: goi.NewRouter(PathHome), lclient: localstream.NewLocalstream(server.URL)}
+	a := &App{router: goi.NewRouter(path.Home), lclient: localstream.NewLocalstream(server.URL)}
 	a.openEpisodePlayer(&localstream.ShowInfo{Name: "Example"}, localstream.SeasonInfo{ID: "s1"}, &localstream.EpisodeInfo{ID: "first"})
 	defer a.closePlayer()
 	p := a.playback
@@ -84,7 +85,7 @@ func TestNextEpisode(t *testing.T) {
 	if a.playback.lookupNext() != nil {
 		t.Fatal("finale should not offer another episode")
 	}
-	if !a.router.Back() || a.router.Path() != PathHome {
+	if !a.router.Back() || a.router.Path() != path.Home {
 		t.Fatal("Back should return directly to the original screen")
 	}
 }
@@ -105,14 +106,14 @@ func TestEpisodePlayback(t *testing.T) {
 	}))
 	defer server.Close()
 
-	for _, origin := range []string{PathHome, PathShows + "/show"} {
+	for _, origin := range []string{path.Home, path.Shows + "/show"} {
 		t.Run(origin, func(t *testing.T) {
 			a := &App{router: goi.NewRouter(origin), lclient: localstream.NewLocalstream(server.URL)}
 			show := localstream.ShowInfo{ID: "show", Name: "Example"}
 			season := localstream.SeasonInfo{ID: "season", Number: 2}
 			episode := localstream.EpisodeInfo{ID: "episode", Number: 3, Name: "Pilot"}
 			progress := localstream.WatchstateInfo{Position: 12.5}
-			if origin == PathHome {
+			if origin == path.Home {
 				a.router.SetState(&homeState{})
 				a.ContinueEpisode(localstream.EpisodeWatchstateResponse{
 					ID: "watchstate", ShowInfo: show, SeasonInfo: season, EpisodeInfo: episode, WatchstateInfo: progress,
@@ -130,13 +131,13 @@ func TestEpisodePlayback(t *testing.T) {
 				t.Error("did not resume at the saved position")
 			}
 			p.saveProgress(video.State{Position: 30 * time.Second, Duration: 120 * time.Second})
-			if p.savedAt != 30*time.Second || (origin != PathHome && episode.Watchstate.Percentage != 25) {
+			if p.savedAt != 30*time.Second || (origin != path.Home && episode.Watchstate.Percentage != 25) {
 				t.Error("progress was not updated")
 			}
 			if !a.router.Back() || a.router.Path() != origin {
 				t.Error("Back did not restore the original screen")
 			}
-			if origin == PathHome && a.router.State() != nil {
+			if origin == path.Home && a.router.State() != nil {
 				t.Error("stale Continue Shows data retained")
 			}
 		})

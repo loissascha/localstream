@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 type movieState struct {
@@ -146,6 +147,6 @@ func (a *App) drawAlphabetButtons(u *goi.UI) (bool, string) {
 func (a *App) OpenMovieID(id string) {
 	movie := a.lclient.Movie(id)
 	if movie != nil {
-		a.router.Push(fmt.Sprintf("%s/%s", PathMovies, id))
+		a.router.Push(fmt.Sprintf("%s/%s", path.Movies, id))
 	}
 }
