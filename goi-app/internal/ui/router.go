@@ -10,4 +10,5 @@ type App interface {
 	OpenShowID(showID string)
 	ContinueEpisode(episode localstream.EpisodeWatchstateResponse)
 	DrawWebImage(u *goi.UI, imageUrl string, ratio float32)
+	SwitchPage(newPage string)
 }

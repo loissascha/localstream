@@ -232,3 +232,7 @@ func Padding(u *goi.UI, padding float32, layout func(*goi.UI)) {
 		Padding:    padding,
 	}, layout)
 }
+
+func (a *App) SwitchPage(newPage string) {
+	a.router.Push(newPage)
+}
