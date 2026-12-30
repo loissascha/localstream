@@ -9,6 +9,11 @@ func (a *App) drawServerProfileCreation(u *goi.UI) {
 			Radius:  u.Theme.Radius,
 		}, func(u *goi.UI) {
 			u.Label("Create Profile")
+
+			u.Separator()
+			if u.Button("back-button", "Back", u.DangerButton()) {
+				a.router.Push(PathProfileSelection)
+			}
 		})
 	})
 }
