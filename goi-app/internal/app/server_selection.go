@@ -17,6 +17,15 @@ type serverSelection struct {
 	addingNewServerError      string
 }
 
+func (a *App) updateServerSelection() {
+	// if server active but on server selection screen -> go to path selection
+	activeServer := a.config.ActiveServer()
+	if activeServer != nil {
+		a.router.Push(PathProfileSelection)
+		return
+	}
+}
+
 func (a *App) drawServerSelection(ui *goi.UI) {
 
 	ui.Center(400, func(ui *goi.UI) {

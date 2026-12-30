@@ -84,6 +84,15 @@ func collectionPreview(c localstream.CollectionInfo) []string {
 	return urls
 }
 
+func (a *App) updateCollections() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+	if a.goToProfileSelectionIfNoAtiveProfile() {
+		return
+	}
+}
+
 func (a *App) drawCollections(u *goi.UI, id string) {
 	state, _ := a.router.State().(*collectionsState)
 	if state == nil {
@@ -149,6 +158,15 @@ func (a *App) drawCollections(u *goi.UI, id string) {
 	})
 	if result.Activated != "" {
 		a.router.Push(PathCollections + "/" + result.Activated)
+	}
+}
+
+func (a *App) updateCollectionDetails() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+	if a.goToProfileSelectionIfNoAtiveProfile() {
+		return
 	}
 }
 

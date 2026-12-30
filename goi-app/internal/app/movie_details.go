@@ -4,6 +4,15 @@ import (
 	"github.com/loissascha/goi"
 )
 
+func (a *App) updateMovieDetails() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+	if a.goToProfileSelectionIfNoAtiveProfile() {
+		return
+	}
+}
+
 func (a *App) drawMovieDetails(u *goi.UI, movieId string) {
 	movie := a.lclient.Movie(movieId)
 	if movie == nil {

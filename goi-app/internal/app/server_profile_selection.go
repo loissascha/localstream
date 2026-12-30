@@ -6,9 +6,22 @@ import (
 	"uuid"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/localstream/goi-app/internal/localstream"
 )
 
-func (a *App) drawServerProfileSelection(u *goi.UI) {
+func (a *App) updateServerProfileSelection() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+
+	activeProfile := a.config.ActiveProfile()
+	if activeProfile != "" {
+		a.router.Push(PathHome)
+		return
+	}
+}
+
+func (a *App) drawServerProfileSelection(u *goi.UI, waker goi.Waker) {
 	u.Center(400, func(u *goi.UI) {
 		u.Panel(goi.PanelStyle{
 			Padding: u.Theme.Padding,
@@ -28,6 +41,15 @@ func (a *App) drawServerProfileSelection(u *goi.UI) {
 			for _, p := range pr {
 				if u.Button(fmt.Sprintf("prfile_%d", p.ID), fmt.Sprintf("%s", p.Username), u.PrimaryButton()) {
 					a.config.SetActiveProfile(context.Background(), p.Username)
+					if a.lclient == nil {
+						activeServer := a.config.ActiveServer()
+						a.lclient = localstream.NewLocalstream(activeServer.Address)
+						a.lclient.OnLibraryChanged = waker.RequestRedraw
+						err := a.lclient.Login(p.Username)
+						if err != nil {
+							panic(err)
+						}
+					}
 					a.router.Push(PathHome)
 				}
 			}

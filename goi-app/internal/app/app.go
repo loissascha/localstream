@@ -45,9 +45,9 @@ func NewApp(c *config.Config, router *goi.Router) *App {
 	}
 }
 
-func (a *App) draw(u *goi.UI) {
+func (a *App) draw(u *goi.UI, waker goi.Waker) {
 	if a.imageCache == nil {
-		a.imageCache = cache.NewImageCache(3, u.Waker())
+		a.imageCache = cache.NewImageCache(3, waker)
 	}
 	if a.router.Changed() {
 		a.imageCache.Prefetch(nil, image.Point{})
@@ -64,7 +64,7 @@ func (a *App) draw(u *goi.UI) {
 		})
 	case PathProfileSelection:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawServerProfileSelection(u)
+			a.drawServerProfileSelection(u, waker)
 		})
 	case PathProfileCreation:
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
@@ -125,54 +125,63 @@ func (a *App) draw(u *goi.UI) {
 	}
 }
 
-func (a *App) update(waker goi.Waker) {
-
+func (a *App) goToServerSelectionIfNoActiveServer() bool {
 	// if no server active -> go to server selection
 	activeServer := a.config.ActiveServer()
 	if activeServer == nil {
 		a.lclient = nil
 		a.router.Push(PathServerSelection)
-		return
+		return true
 	}
-	// if server active but on server selection screen -> go to path selection
-	if a.router.Path() == PathServerSelection {
-		a.router.Push(PathProfileSelection)
-	}
-
-	// if no localstream client created yet -> create it
 	if a.lclient == nil {
-		a.lclient = localstream.NewLocalstream(activeServer.Address)
-		a.lclient.OnLibraryChanged = waker.RequestRedraw
+		return true
 	}
+	return false
+}
 
-	// if no profile selected -> profile selection screen
+func (a *App) goToProfileSelectionIfNoAtiveProfile() bool {
 	activeProfile := a.config.ActiveProfile()
 	if activeProfile == "" {
-		switch a.router.Path() {
-		case PathProfileSelection:
-		case PathProfileCreation:
-		default:
-			a.router.Push(PathProfileSelection)
-		}
-		return
+		a.router.Push(PathProfileSelection)
+		return true
 	}
-	// if profile selected but on selection path -> go to home
-	if a.router.Path() == PathProfileSelection || a.router.Path() == PathProfileCreation {
-		a.router.Push(PathHome)
-	}
+	return false
+}
 
-	// if the profile is not logged in yet in the localstream client -> do it here
-	if !a.lclient.LoggedIn() {
-		err := a.lclient.Login(activeProfile)
-		if err != nil {
-			panic(err)
+func (a *App) update(waker goi.Waker) {
+	switch a.router.Path() {
+	case PathServerSelection:
+		a.updateServerSelection()
+	case PathProfileSelection:
+		a.updateServerProfileSelection()
+	case PathProfileCreation:
+		a.updateServerProfileCreation()
+	case PathHome:
+		a.updateHome()
+	case PathShows:
+		a.updateShows()
+	case PathMovies:
+		a.updateMovies()
+	case PathCollections:
+		a.updateCollections()
+	default:
+		_, moviePlayer := a.router.Match(PathMovies + "/watch/:id")
+		_, episodePlayer := a.router.Match(PathShows + "/watch/:id")
+		if moviePlayer || episodePlayer { // player
+			a.updatePlayer()
+		} else if _, ok := a.router.Match(PathCollections + "/:id"); ok { // collection details
+			a.updateCollectionDetails()
+		} else if _, ok := a.router.Match(fmt.Sprintf("%s/:id", PathMovies)); ok { // movie details
+			a.updateMovieDetails()
+		} else if _, ok := a.router.Match(fmt.Sprintf("%s/:id", PathShows)); ok { // show details
+			a.updateShowDetails()
 		}
 	}
 }
 
 func (a *App) Run(ui *goi.UI) {
 	a.update(ui.Waker())
-	a.draw(ui)
+	a.draw(ui, ui.Waker())
 }
 
 func Padding(u *goi.UI, padding float32, layout func(*goi.UI)) {

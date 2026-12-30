@@ -26,6 +26,15 @@ func (a *App) buildEpisodeCollection(episodes []localstream.EpisodeInfo) []goi.C
 	return items
 }
 
+func (a *App) updateShowDetails() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+	if a.goToProfileSelectionIfNoAtiveProfile() {
+		return
+	}
+}
+
 func (a *App) drawShowDetails(u *goi.UI, showId string) {
 	show := a.lclient.Show(showId)
 	if show == nil {

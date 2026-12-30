@@ -23,6 +23,15 @@ type homeState struct {
 	homeScrollOffset float32
 }
 
+func (a *App) updateHome() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+	if a.goToProfileSelectionIfNoAtiveProfile() {
+		return
+	}
+}
+
 func (a *App) drawHome(u *goi.UI) {
 	state, _ := a.router.State().(*homeState)
 	if state == nil {

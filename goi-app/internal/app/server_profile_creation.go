@@ -6,6 +6,18 @@ type createServerProfileState struct {
 	profileName string
 }
 
+func (a *App) updateServerProfileCreation() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+
+	activeProfile := a.config.ActiveProfile()
+	if activeProfile != "" {
+		a.router.Push(PathHome)
+		return
+	}
+}
+
 func (a *App) drawServerProfileCreation(u *goi.UI) {
 
 	state, _ := a.router.State().(*createServerProfileState)

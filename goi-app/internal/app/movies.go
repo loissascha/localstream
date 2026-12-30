@@ -10,6 +10,15 @@ type movieState struct {
 	someField bool
 }
 
+func (a *App) updateMovies() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+	if a.goToProfileSelectionIfNoAtiveProfile() {
+		return
+	}
+}
+
 func (a *App) drawMovies(u *goi.UI) {
 	state, _ := a.router.State().(*movieState)
 	if state == nil {

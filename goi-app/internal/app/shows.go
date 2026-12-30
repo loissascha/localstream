@@ -6,6 +6,15 @@ import (
 	"github.com/loissascha/goi"
 )
 
+func (a *App) updateShows() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+	if a.goToProfileSelectionIfNoAtiveProfile() {
+		return
+	}
+}
+
 func (a *App) drawShows(u *goi.UI) {
 	shows, revision := a.lclient.Shows()
 

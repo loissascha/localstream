@@ -27,6 +27,15 @@ type nextEpisode struct {
 	episode localstream.EpisodeInfo
 }
 
+func (a *App) updatePlayer() {
+	if a.goToServerSelectionIfNoActiveServer() {
+		return
+	}
+	if a.goToProfileSelectionIfNoAtiveProfile() {
+		return
+	}
+}
+
 func (a *App) openMoviePlayer(movie *localstream.MovieInfo) {
 	client := a.lclient
 	position := movie.Position
