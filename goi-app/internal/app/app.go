@@ -38,6 +38,17 @@ type App struct {
 	playback *playback
 
 	alphabetScroll float32
+
+	protectedRoutes []RouteInfo
+}
+
+type RouteInfo struct {
+	Path  string
+	Route Route
+}
+
+type Route interface {
+	Run(u *goi.UI)
 }
 
 func NewApp(c *config.Config, router *goi.Router) *App {

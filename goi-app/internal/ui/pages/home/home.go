@@ -82,6 +82,11 @@ func (p *HomePage) state() (*homeState, error) {
 }
 
 func (p *HomePage) Run(u *goi.UI) {
+	if p.lclient == nil {
+		u.Label("Lclient nil")
+		return
+	}
+
 	state, err := p.state()
 	if err != nil {
 		u.Label("Error: " + err.Error())
