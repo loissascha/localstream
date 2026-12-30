@@ -43,7 +43,7 @@ type App struct {
 
 	alphabetScroll float32
 
-	homeRoute Route
+	protectedRoutes map[string]Route
 }
 
 type Route interface {
@@ -53,13 +53,16 @@ type Route interface {
 }
 
 func NewApp(c *config.Config, router *goi.Router) *App {
-	return &App{
+	a := &App{
 		config: c,
 		router: router,
 		apx: &app.AppContext{
 			Config: c,
 		},
+		protectedRoutes: map[string]Route{},
 	}
+	a.protectedRoutes[PathHome] = home.NewHomePage(a, a.apx)
+	return a
 }
 
 func (a *App) draw(u *goi.UI, waker goi.Waker) {
@@ -75,69 +78,71 @@ func (a *App) draw(u *goi.UI, waker goi.Waker) {
 		a.closePlayer()
 	}
 
-	switch a.router.Path() {
-	case PathServerSelection:
-		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawServerSelection(u)
-		})
-	case PathProfileSelection:
-		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawServerProfileSelection(u)
-		})
-	case PathProfileCreation:
-		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawServerProfileCreation(u)
-		})
-	case PathShows:
+	path := a.router.Path()
+	protPath, found := a.protectedRoutes[path]
+	if found {
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
 			a.drawTopMenu(u)
-			a.drawShows(u)
+			protPath.Run(u)
 		})
-	case PathHome:
-		if a.homeRoute == nil {
-			a.homeRoute = home.NewHomePage(a, a.apx)
-		}
-		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawTopMenu(u)
-			a.homeRoute.Run(u)
-		})
-	case PathMovies:
-		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawTopMenu(u)
-			a.drawMovies(u)
-		})
-	case PathCollections:
-		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawTopMenu(u)
-			if a.router.Path() == PathCollections {
-				a.drawCollections(u, "")
-			}
-		})
-	default:
-		_, moviePlayer := a.router.Match(PathMovies + "/watch/:id")
-		_, episodePlayer := a.router.Match(PathShows + "/watch/:id")
-		if moviePlayer || episodePlayer {
-			a.drawPlayer(u)
-		} else if p, ok := a.router.Match(PathCollections + "/:id"); ok {
-			path := a.router.Path()
+	} else {
+		switch path {
+		case PathServerSelection:
+			Padding(u, u.Theme.Padding, func(u *goi.UI) {
+				a.drawServerSelection(u)
+			})
+		case PathProfileSelection:
+			Padding(u, u.Theme.Padding, func(u *goi.UI) {
+				a.drawServerProfileSelection(u)
+			})
+		case PathProfileCreation:
+			Padding(u, u.Theme.Padding, func(u *goi.UI) {
+				a.drawServerProfileCreation(u)
+			})
+		case PathShows:
 			Padding(u, u.Theme.Padding, func(u *goi.UI) {
 				a.drawTopMenu(u)
-				if a.router.Path() == path {
-					a.drawCollections(u, p["id"])
+				a.drawShows(u)
+			})
+		case PathMovies:
+			Padding(u, u.Theme.Padding, func(u *goi.UI) {
+				a.drawTopMenu(u)
+				a.drawMovies(u)
+			})
+		case PathCollections:
+			Padding(u, u.Theme.Padding, func(u *goi.UI) {
+				a.drawTopMenu(u)
+				if a.router.Path() == PathCollections {
+					a.drawCollections(u, "")
 				}
 			})
-		} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathMovies)); ok { // movie details
-			Padding(u, u.Theme.Padding, func(u *goi.UI) {
-				a.drawTopMenu(u)
-				a.drawMovieDetails(u, p["id"])
-			})
-		} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathShows)); ok { // show details
-			Padding(u, u.Theme.Padding, func(u *goi.UI) {
-				a.drawTopMenu(u)
-				a.drawShowDetails(u, p["id"])
-			})
+		default:
+			_, moviePlayer := a.router.Match(PathMovies + "/watch/:id")
+			_, episodePlayer := a.router.Match(PathShows + "/watch/:id")
+			if moviePlayer || episodePlayer {
+				a.drawPlayer(u)
+			} else if p, ok := a.router.Match(PathCollections + "/:id"); ok {
+				path := a.router.Path()
+				Padding(u, u.Theme.Padding, func(u *goi.UI) {
+					a.drawTopMenu(u)
+					if a.router.Path() == path {
+						a.drawCollections(u, p["id"])
+					}
+				})
+			} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathMovies)); ok { // movie details
+				Padding(u, u.Theme.Padding, func(u *goi.UI) {
+					a.drawTopMenu(u)
+					a.drawMovieDetails(u, p["id"])
+				})
+			} else if p, ok := a.router.Match(fmt.Sprintf("%s/:id", PathShows)); ok { // show details
+				Padding(u, u.Theme.Padding, func(u *goi.UI) {
+					a.drawTopMenu(u)
+					a.drawShowDetails(u, p["id"])
+				})
+			}
 		}
 	}
+
 }
 
 func (a *App) goToServerSelectionIfNoActiveServer() bool {
