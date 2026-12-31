@@ -5,6 +5,7 @@ import (
 	"github.com/loissascha/localstream/goi-app/assets"
 	"github.com/loissascha/localstream/goi-app/internal/app"
 	"github.com/loissascha/localstream/goi-app/internal/config"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 func main() {
@@ -13,7 +14,7 @@ func main() {
 		panic(err)
 	}
 
-	nav := goi.NewRouter("/")
+	nav := goi.NewRouter(path.Home)
 	theme := app.Theme()
 	app := app.NewApp(config, nav)
 
