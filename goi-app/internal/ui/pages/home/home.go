@@ -8,6 +8,7 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
 	"github.com/loissascha/localstream/goi-app/internal/ui"
 	"github.com/loissascha/localstream/goi-app/internal/ui/app"
+	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
 type collectionGrid struct {
@@ -31,76 +32,74 @@ type homeData struct {
 }
 
 type HomePage struct {
-	apx *app.AppContext
-	app ui.App
+	*app.AppContext
+	data    *homeData
+	pending <-chan homeResult
+	err     error
+}
 
+type homeResult struct {
 	data *homeData
+	err  error
 }
 
-func NewHomePage(app ui.App, apx *app.AppContext) *HomePage {
-	return &HomePage{
-		app: app,
-		apx: apx,
+func NewHomePage(ctx *app.AppContext) *HomePage { return &HomePage{AppContext: ctx} }
+
+func load(client *localstream.Localstream) (*homeData, error) {
+	shows, err := client.LatestShowWatchstates()
+	if err != nil {
+		return nil, err
 	}
-}
-
-func (p *HomePage) state() (*homeData, error) {
-	if p.data == nil {
-		p.data = &homeData{}
-
-		// calculate continue shows
-		wrs, err := p.apx.LClient.LatestShowWatchstates()
-		if err != nil {
-			return nil, err
-		}
-		p.data.continueShowsResult = wrs.Watchstates
-		newCollection := []goi.CollectionItem{}
-		for _, w := range wrs.Watchstates {
-			newCollection = append(newCollection, goi.CollectionItem{
-				ID: w.ID,
-			})
-		}
-		p.data.continueShowsCollection = newCollection
-
-		// calculate continue movies
-		resp, err := p.apx.LClient.LatestMovieWatchstates()
-		if err != nil {
-			return nil, err
-		}
-		p.data.continueMoviesResult = resp.Watchstates
-		newCollection = []goi.CollectionItem{}
-		for _, w := range resp.Watchstates {
-			newCollection = append(newCollection, goi.CollectionItem{
-				ID: w.ID,
-			})
-		}
-		p.data.continueMoviesCollection = newCollection
+	movies, err := client.LatestMovieWatchstates()
+	if err != nil {
+		return nil, err
 	}
-	return p.data, nil
+	data := &homeData{continueShowsResult: shows.Watchstates, continueMoviesResult: movies.Watchstates}
+	for _, w := range shows.Watchstates {
+		data.continueShowsCollection = append(data.continueShowsCollection, goi.CollectionItem{ID: w.ID})
+	}
+	for _, w := range movies.Watchstates {
+		data.continueMoviesCollection = append(data.continueMoviesCollection, goi.CollectionItem{ID: w.ID})
+	}
+	return data, nil
 }
 
 func (p *HomePage) OnEnter() {
-	fmt.Println("Home Page Entered")
-	p.data = nil
+	p.err = nil
+	result := make(chan homeResult, 1)
+	p.pending = result
+	client, waker := p.LClient, p.Waker
+	go func() {
+		data, err := load(client)
+		result <- homeResult{data, err}
+		waker.RequestRedraw()
+	}()
 }
 
 func (p *HomePage) OnLeave() {
-	fmt.Println("Home Page Leave")
+	// A late response belongs only to the visit that started the request.
+	p.pending = nil
 	p.data = nil
 }
 
 func (p *HomePage) Run(u *goi.UI) {
-	if p.apx.LClient == nil {
-		u.Label("Lclient nil")
+	if p.pending != nil {
+		select {
+		case result := <-p.pending:
+			p.data, p.err, p.pending = result.data, result.err, nil
+		default:
+			u.Label("Loading…")
+			return
+		}
+	}
+	if p.err != nil {
+		u.Label(p.err.Error())
+		if u.Button("retry-home", "Retry") {
+			p.OnEnter()
+		}
 		return
 	}
-
-	state, err := p.state()
-	if err != nil {
-		u.Label("Error: " + err.Error())
-		return
-	}
-
+	state := p.data
 	u.ScrollArea("home-scroll", u.AvailableHeight(), &state.homeScrollOffset, func(u *goi.UI) {
 		showsResult := ui.DrawHomeRow(u, "continue_shows_grid", "Continue Shows", state.continueShowsCollection, &state.continueShowsSelected, 4, func(u *goi.UI, cc goi.CollectionCell) {
 			var result localstream.EpisodeWatchstateResponse
@@ -112,7 +111,7 @@ func (p *HomePage) Run(u *goi.UI) {
 			}
 
 			if result.ShowInfo.MediumImageUrl != "" {
-				p.app.DrawWebImage(u, result.ShowInfo.MediumImageUrl, 2.0/3)
+				p.DrawWebImage(u, result.ShowInfo.MediumImageUrl, 2.0/3)
 			}
 			if result.Position > 0 {
 				u.Progress(float32(result.Percentage) / 100)
@@ -125,7 +124,8 @@ func (p *HomePage) Run(u *goi.UI) {
 		if showsResult.Activated != "" {
 			for _, item := range state.continueShowsResult {
 				if item.ID == showsResult.Activated {
-					p.app.ContinueEpisode(item)
+					item.EpisodeInfo.Watchstate = item.WatchstateInfo
+					p.PlayEpisode(&item.ShowInfo, item.SeasonInfo, &item.EpisodeInfo)
 					return
 				}
 			}
@@ -141,7 +141,7 @@ func (p *HomePage) Run(u *goi.UI) {
 			}
 
 			if result.MovieInfo.MediumImageUrl != "" {
-				p.app.DrawWebImage(u, result.MovieInfo.MediumImageUrl, 2.0/3)
+				p.DrawWebImage(u, result.MovieInfo.MediumImageUrl, 2.0/3)
 			}
 			if result.Position > 0 {
 				u.Progress(float32(result.Percentage) / 100)
@@ -157,14 +157,11 @@ func (p *HomePage) Run(u *goi.UI) {
 					break
 				}
 			}
-			movie := p.apx.LClient.Movie(res.MovieInfo.ID)
-			if movie != nil {
-				p.app.OpenMovieID(movie.ID)
-			}
+			p.SwitchPage(path.WithID(path.Movies, res.MovieInfo.ID))
 		}
 
 		// Keep the library's source order intact for the alphabetical grids.
-		shows, revision := p.apx.LClient.Shows()
+		shows, revision := p.LClient.Shows()
 		if revision != state.showsRevision {
 			shows = slices.Clone(shows)
 			slices.SortStableFunc(shows, func(a, b *localstream.ShowInfo) int {
@@ -178,22 +175,22 @@ func (p *HomePage) Run(u *goi.UI) {
 		}
 
 		result = ui.DrawHomeRow(u, "recent_show_grid", "Recent Shows", state.recentShows.items, &state.recentShows.selection, 3, func(u *goi.UI, cc goi.CollectionCell) {
-			show := p.apx.LClient.Show(cc.Item.ID)
+			show := p.LClient.Show(cc.Item.ID)
 			if show == nil {
 				u.Label("show not found")
 				return
 			}
 			if show.MediumImageUrl != "" {
-				p.app.DrawWebImage(u, show.MediumImageUrl, 2.0/3)
+				p.DrawWebImage(u, show.MediumImageUrl, 2.0/3)
 			}
 			ui.DrawPosterCaption(u, show.Name, show.Year)
 		})
 
 		if result.Activated != "" {
-			p.app.OpenShowID(result.Activated)
+			p.SwitchPage(path.WithID(path.Shows, result.Activated))
 		}
 
-		movies, revision := p.apx.LClient.Movies()
+		movies, revision := p.LClient.Movies()
 		if revision != state.moviesRevision {
 			movies = slices.Clone(movies)
 			slices.SortStableFunc(movies, func(a, b *localstream.MovieInfo) int {
@@ -207,13 +204,13 @@ func (p *HomePage) Run(u *goi.UI) {
 		}
 
 		result = ui.DrawHomeRow(u, "recent_movies_grid", "Recent Movies", state.recentMovies.items, &state.recentMovies.selection, 3, func(u *goi.UI, cc goi.CollectionCell) {
-			movie := p.apx.LClient.Movie(cc.Item.ID)
+			movie := p.LClient.Movie(cc.Item.ID)
 			if movie == nil {
 				u.Label("movie not found")
 				return
 			}
 			if movie.MediumImageUrl != "" {
-				p.app.DrawWebImage(u, movie.MediumImageUrl, 2.0/3)
+				p.DrawWebImage(u, movie.MediumImageUrl, 2.0/3)
 			}
 			if movie.Position > 0 {
 				u.Progress(float32(movie.Percentage) / 100)
@@ -222,7 +219,7 @@ func (p *HomePage) Run(u *goi.UI) {
 		})
 
 		if result.Activated != "" {
-			p.app.OpenMovieID(result.Activated)
+			p.SwitchPage(path.WithID(path.Movies, result.Activated))
 		}
 	})
 }

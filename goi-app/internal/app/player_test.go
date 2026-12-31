@@ -27,9 +27,10 @@ func TestMoviePlayback(t *testing.T) {
 		fmt.Fprint(w, `{"position":60,"duration":120,"percentage":50}`)
 	}))
 	defer server.Close()
-	a := &App{router: goi.NewRouter("/movies/film"), lclient: localstream.NewLocalstream(server.URL)}
+	a := NewApp(nil, goi.NewRouter("/movies/film"))
+	a.apx.LClient = localstream.NewLocalstream(server.URL)
 	movie := &localstream.MovieInfo{ID: "film", Position: 15, Playable: true}
-	a.openMoviePlayer(movie)
+	a.PlayMovie(movie)
 	if a.playback == nil || a.router.Path() != "/movies/watch/film" {
 		t.Fatal("movie did not open")
 	}
@@ -57,8 +58,9 @@ func TestNextEpisode(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	a := &App{router: goi.NewRouter(path.Home), lclient: localstream.NewLocalstream(server.URL)}
-	a.openEpisodePlayer(&localstream.ShowInfo{Name: "Example"}, localstream.SeasonInfo{ID: "s1"}, &localstream.EpisodeInfo{ID: "first"})
+	a := NewApp(nil, goi.NewRouter(path.Home))
+	a.apx.LClient = localstream.NewLocalstream(server.URL)
+	a.PlayEpisode(&localstream.ShowInfo{Name: "Example"}, localstream.SeasonInfo{ID: "s1"}, &localstream.EpisodeInfo{ID: "first"})
 	defer a.closePlayer()
 	p := a.playback
 	early := video.State{Duration: 20 * time.Minute, Position: 16 * time.Minute}
@@ -78,7 +80,7 @@ func TestNextEpisode(t *testing.T) {
 	if next == nil || p.nextEpisode(early, goi.Waker{}) != nil || p.nextEpisode(late, goi.Waker{}) != next {
 		t.Fatal("seeking should hide and restore the next episode")
 	}
-	a.openEpisodePlayer(next.show, next.season, &next.episode)
+	a.PlayEpisode(next.show, next.season, &next.episode)
 	if a.router.Path() != "/shows/watch/second" || a.playback.title != "Example · S2:E1 Return" {
 		t.Fatal("failed to advance into the next season")
 	}
@@ -108,20 +110,14 @@ func TestEpisodePlayback(t *testing.T) {
 
 	for _, origin := range []string{path.Home, path.Shows + "/show"} {
 		t.Run(origin, func(t *testing.T) {
-			a := &App{router: goi.NewRouter(origin), lclient: localstream.NewLocalstream(server.URL)}
+			a := NewApp(nil, goi.NewRouter(origin))
+			a.apx.LClient = localstream.NewLocalstream(server.URL)
 			show := localstream.ShowInfo{ID: "show", Name: "Example"}
 			season := localstream.SeasonInfo{ID: "season", Number: 2}
 			episode := localstream.EpisodeInfo{ID: "episode", Number: 3, Name: "Pilot"}
 			progress := localstream.WatchstateInfo{Position: 12.5}
-			if origin == path.Home {
-				a.router.SetState(&homeState{})
-				a.ContinueEpisode(localstream.EpisodeWatchstateResponse{
-					ID: "watchstate", ShowInfo: show, SeasonInfo: season, EpisodeInfo: episode, WatchstateInfo: progress,
-				})
-			} else {
-				episode.Watchstate = progress
-				a.openEpisodePlayer(&show, season, &episode)
-			}
+			episode.Watchstate = progress
+			a.PlayEpisode(&show, season, &episode)
 			p := a.playback
 			if p == nil || a.router.Path() != "/shows/watch/episode" {
 				t.Fatalf("episode did not open: %s", a.router.Path())
@@ -131,15 +127,13 @@ func TestEpisodePlayback(t *testing.T) {
 				t.Error("did not resume at the saved position")
 			}
 			p.saveProgress(video.State{Position: 30 * time.Second, Duration: 120 * time.Second})
-			if p.savedAt != 30*time.Second || (origin != path.Home && episode.Watchstate.Percentage != 25) {
+			if p.savedAt != 30*time.Second || episode.Watchstate.Percentage != 25 {
 				t.Error("progress was not updated")
 			}
 			if !a.router.Back() || a.router.Path() != origin {
 				t.Error("Back did not restore the original screen")
 			}
-			if origin == path.Home && a.router.State() != nil {
-				t.Error("stale Continue Shows data retained")
-			}
+
 		})
 	}
 }

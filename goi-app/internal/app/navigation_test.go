@@ -3,7 +3,6 @@
 package app
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"strconv"
@@ -12,7 +11,8 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/goi/video"
-	"github.com/loissascha/localstream/goi-app/internal/cache"
+	"github.com/loissascha/localstream/goi-app/internal/ui"
+	uiapp "github.com/loissascha/localstream/goi-app/internal/ui/app"
 )
 
 func tvWindow(t *testing.T, draw func(*goi.UI)) (*goi.Headless, func()) {
@@ -35,8 +35,8 @@ func TestGridLabelSizing(t *testing.T) {
 	for _, tc := range []struct{ height, size, line float32 }{
 		{360, 14, 19}, {540, 14, 19}, {720, 15, 20.5}, {1080, 16, 22},
 	} {
-		label := gridLabelStyle(tc.height, 16, 22, 2)
-		title := gridLabelStyle(tc.height, 18, 26, 2)
+		label := ui.GridLabelStyle(tc.height, 16, 22, 2)
+		title := ui.GridLabelStyle(tc.height, 18, 26, 2)
 		if label.FontSize != tc.size || label.Height != tc.line || title.FontSize != tc.size+2 {
 			t.Errorf("height %v: label %v/%v, title %v", tc.height, label.FontSize, label.Height, title.FontSize)
 		}
@@ -53,54 +53,9 @@ func TestWebImageSize(t *testing.T) {
 		{144, 2, 2.0 / 3, image.Pt(288, 432)},
 		{144.1, 2, 1.5, image.Pt(336, 224)},
 	} {
-		if got := webImageSize(tc.width, tc.scale, tc.ratio); got != tc.want {
+		if got := uiapp.WebImageSize(tc.width, tc.scale, tc.ratio); got != tc.want {
 			t.Errorf("size for %+v: got %v", tc, got)
 		}
-	}
-}
-
-func TestPosterGridPrefetch(t *testing.T) {
-	a := &App{imageCache: cache.NewImageCache(0, goi.Waker{})}
-	grid := &a.movieGrid
-	window, draw := tvWindow(t, func(u *goi.UI) {
-		Padding(u, 16, func(u *goi.UI) {
-			u.Button("tabs", "Movies")
-			u.Space(50) // Leave room for one complete row and part of the second.
-			a.drawPosterGrid(u, "movies", grid, 32, 1, func(i int) poster {
-				// Supply the catalog in reverse order with mixed-case titles.
-				n := 31 - i
-				id := strconv.Itoa(n)
-				title := fmt.Sprintf("%s %02d", []string{"Film", "film"}[n%2], n)
-				return poster{id: id, title: title, url: id}
-			})
-		})
-	})
-	draw()
-	draw()
-	draw()
-	if grid.items[0].ID != "0" || grid.items[1].ID != "1" || grid.items[31].ID != "31" {
-		t.Fatalf("expected case-insensitive title order, got %v", grid.items)
-	}
-	if len(grid.nearby) != 6 || grid.nearby[0] != "12" || grid.nearby[5] != "17" {
-		t.Fatalf("expected only the third row, got %v", grid.nearby)
-	}
-	window.Press(goi.KeyTab, 0)
-	draw()
-	window.Press(goi.KeyTab, 0)
-	draw()
-	for range 3 {
-		window.Press(goi.KeyDown, 0)
-		draw()
-		draw()
-	}
-	if len(grid.nearby) != 12 || grid.nearby[0] != "6" || grid.nearby[6] != "24" {
-		t.Fatalf("expected rows above and below, got %v", grid.nearby)
-	}
-	window.Press(goi.KeyEnd, 0)
-	draw()
-	draw()
-	if len(grid.nearby) != 6 || grid.nearby[0] != "18" {
-		t.Fatalf("expected only the row above the last two rows, got %v", grid.nearby)
 	}
 }
 
@@ -118,7 +73,7 @@ func TestAutoHeightGridFocus(t *testing.T) {
 		Padding(u, 16, func(u *goi.UI) {
 			u.Tabs("tabs", []string{"Home", "Shows", "Movies"}, &tab)
 			u.Label("Continue Shows")
-			result := drawGrid(u, "shows", goi.AutoHeight, items, &selected, func(u *goi.UI, cell goi.CollectionCell) {
+			result := ui.DrawGrid(u, "shows", goi.AutoHeight, items, &selected, func(u *goi.UI, cell goi.CollectionCell) {
 				if cell.Item.ID == "0" {
 					top = cell.Bounds.Y
 				} else if cell.Item.ID == "7" {
@@ -178,7 +133,7 @@ func TestHomeRowScroll(t *testing.T) {
 	var activated string
 	window, draw := tvWindow(t, func(u *goi.UI) {
 		first, last = false, false
-		result := drawHomeRow(u, "recent", "Recent Movies", items, &selected, 2, func(u *goi.UI, cell goi.CollectionCell) {
+		result := ui.DrawHomeRow(u, "recent", "Recent Movies", items, &selected, 2, func(u *goi.UI, cell goi.CollectionCell) {
 			first = first || cell.Item.ID == "0"
 			last = last || cell.Item.ID == "9"
 		})
@@ -217,8 +172,8 @@ func TestHomeHighlightFollowsFocus(t *testing.T) {
 			}
 			u.Space(60)
 		}
-		drawHomeRow(u, "shows", "Shows", []goi.CollectionItem{{ID: "a"}, {ID: "b"}}, &shows, 2, cell)
-		drawHomeRow(u, "movies", "Movies", []goi.CollectionItem{{ID: "c"}}, &movies, 2, cell)
+		ui.DrawHomeRow(u, "shows", "Shows", []goi.CollectionItem{{ID: "a"}, {ID: "b"}}, &shows, 2, cell)
+		ui.DrawHomeRow(u, "movies", "Movies", []goi.CollectionItem{{ID: "c"}}, &movies, 2, cell)
 		u.Button("end", "End")
 	})
 	check := func(want string) {
@@ -249,11 +204,11 @@ func TestHomeHighlightFollowsFocus(t *testing.T) {
 }
 
 func TestNextEpisodeOverlay(t *testing.T) {
-	a := &App{router: goi.NewRouter("/shows/watch/test")}
+	a := &playerPage{}
+	a.OnEnter()
 	player := &video.Player{}
 	state := video.State{Ready: true, Playing: true}
-	overlay := &videoOverlayState{}
-	a.router.SetState(overlay)
+	overlay := &a.overlay
 	var clicked bool
 	window, draw := tvWindow(t, func(u *goi.UI) {
 		if overlay.hideAt.IsZero() {
@@ -276,7 +231,8 @@ func TestNextEpisodeOverlay(t *testing.T) {
 }
 
 func TestPlayerTheme(t *testing.T) {
-	a := &App{router: goi.NewRouter("/shows/watch/test")}
+	a := &playerPage{}
+	a.OnEnter()
 	player := &video.Player{}
 	var play, volume, mute goi.Rect
 	window, draw := tvWindow(t, func(u *goi.UI) {
@@ -311,7 +267,8 @@ func TestPlayerTheme(t *testing.T) {
 }
 
 func TestPlayerInitialFocus(t *testing.T) {
-	a := &App{router: goi.NewRouter("/shows/watch/test")}
+	a := &playerPage{}
+	a.OnEnter()
 	// A zero player lets the controls render without starting a decoder.
 	player := &video.Player{}
 	var play, forward bool

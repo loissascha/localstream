@@ -2,8 +2,6 @@ package app
 
 import (
 	"context"
-	"fmt"
-	"slices"
 	"uuid"
 
 	"github.com/loissascha/goi"
@@ -27,18 +25,19 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 		HorizontalAlign: goi.AlignCenter,
 		VerticalAlign:   goi.AlignBottom,
 	}, func(u *goi.UI) {
-		labels := []string{"Home", "Shows", "Movies", "Collections"}
-		paths := []string{path.Home, path.Shows, path.Movies, path.Collections}
-
-		selected := slices.Index(paths, a.router.Path())
-		if _, ok := a.router.Match(path.Collections + "/:id"); ok {
-			selected = slices.Index(paths, path.Collections)
+		items := []struct{ label, target string }{
+			{"Home", path.Home}, {"Shows", path.Shows}, {"Movies", path.Movies}, {"Collections", path.Collections},
 		}
-		if selected < 0 {
-			selected = 0
-		}
-		if u.Tabs("main_menu_tabs", labels, &selected) {
-			a.router.Push(paths[selected])
+		current := a.router.Path()
+		cols := u.Columns(len(items))
+		for i, item := range items {
+			style := u.GhostButton()
+			if current == item.target {
+				style = u.PrimaryButton()
+			}
+			if cols[i].Button("nav-"+item.label, item.label, style) {
+				a.SwitchPage(item.target)
+			}
 		}
 	})
 	u[2].Box(goi.BoxStyle{
@@ -51,13 +50,12 @@ func (a *App) drawTopMenu(ui *goi.UI) {
 				Label: "Settings",
 				Submenu: []goi.MenuItem{
 					{Label: "Change Profile", Action: func() {
-						fmt.Println("Change Profile clicked!")
-						a.config.SetActiveProfile(context.Background(), "")
-						// TODO: some stuff needs to be reset when profiles are switched
+						a.apx.Config.SetActiveProfile(context.Background(), "")
+						a.SwitchPage(path.ProfileSelection)
 					}},
 					{Label: "Change Server", Action: func() {
-						fmt.Println("Change Server clicked!")
-						a.config.SetActiveServer(context.Background(), uuid.Nil())
+						a.apx.Config.SetActiveServer(context.Background(), uuid.Nil())
+						a.SwitchPage(path.ServerSelection)
 					}},
 				},
 			},

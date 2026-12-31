@@ -28,41 +28,52 @@ type nextEpisode struct {
 	episode localstream.EpisodeInfo
 }
 
-func (a *App) updatePlayer() {
-	if a.goToServerSelectionIfNoActiveServer() {
-		return
-	}
-	if a.goToProfileSelectionIfNoAtiveProfile() {
-		return
-	}
+type playerPage struct {
+	app      *App
+	playback *playback
+	overlay  videoOverlayState
 }
 
-func (a *App) openMoviePlayer(movie *localstream.MovieInfo) {
-	client := a.lclient
+func (p *playerPage) OnEnter() {
+	p.overlay = videoOverlayState{volume: 1, focusPlay: true}
+}
+
+func (p *playerPage) OnLeave() {
+	if p.playback != nil && p.app.playback == p.playback {
+		p.app.closePlayer()
+	}
+	p.playback = nil
+}
+
+func (a *App) PlayMovie(movie *localstream.MovieInfo) {
+	client := a.apx.LClient
 	position := movie.Position
 	if movie.Finished {
 		position = 0
 	}
-	a.openPlayer(path.Movies+"/watch/"+movie.ID, movie.Name, client.GetMoviePlaybackUrl(movie.ID), position,
+	a.openPlayer(path.WithID(path.Movies+"/watch", movie.ID), movie.Name, client.GetMoviePlaybackUrl(movie.ID), position,
 		func(position, duration float64) error {
 			info, err := client.SaveMovieWatchstate(localstream.SaveMovieWatchstateRequest{
 				MovieID: movie.ID, Position: position, Duration: duration,
 			})
 			if err == nil {
-				movie.Position, movie.Duration, movie.Percentage = info.Position, info.Duration, info.Percentage
+				movie.Position, movie.Duration, movie.Percentage, movie.Finished = info.Position, info.Duration, info.Percentage, info.Finished
+				if cached := client.Movie(movie.ID); cached != nil && cached != movie {
+					cached.Position, cached.Duration, cached.Percentage, cached.Finished = info.Position, info.Duration, info.Percentage, info.Finished
+				}
 			}
 			return err
 		})
 }
 
-func (a *App) openEpisodePlayer(show *localstream.ShowInfo, season localstream.SeasonInfo, episode *localstream.EpisodeInfo) {
-	client := a.lclient
+func (a *App) PlayEpisode(show *localstream.ShowInfo, season localstream.SeasonInfo, episode *localstream.EpisodeInfo) {
+	client := a.apx.LClient
 	title := fmt.Sprintf("%s · S%d:E%d %s", show.Name, season.Number, episode.Number, episode.Name)
 	position := episode.Watchstate.Position
 	if episode.Watchstate.Finished {
 		position = 0
 	}
-	p := a.openPlayer(path.Shows+"/watch/"+episode.ID, title, client.GetEpisodePlaybackUrl(episode.ID), position,
+	p := a.openPlayer(path.WithID(path.Shows+"/watch", episode.ID), title, client.GetEpisodePlaybackUrl(episode.ID), position,
 		func(position, duration float64) error {
 			info, err := client.SaveEpisodeWatchstate(localstream.SaveEpisodeWatchstateRequest{
 				ShowID: show.ID, SeasonID: season.ID, EpisodeID: episode.ID,
@@ -120,11 +131,7 @@ func (a *App) openPlayer(path, title, source string, position float64, save func
 		fmt.Println("error opening video:", err)
 		return nil
 	}
-	navigate := a.router.Push
-	if a.playback != nil {
-		navigate = a.router.Replace
-	}
-	if !navigate(path) {
+	if path == a.router.Path() || a.SwitchPage(path) != nil {
 		player.Close()
 		return nil
 	}
@@ -158,26 +165,18 @@ func (a *App) closePlayer() {
 	a.playback = nil
 }
 
-func (a *App) drawPlayer(u *goi.UI) {
-	p := a.playback
-	if p == nil {
-		// A history entry can outlive its player.
-		a.router.Replace(path.Home)
-		return
-	}
+func (page *playerPage) Run(u *goi.UI) {
+	a, p := page.app, page.playback
 	state := p.player.State()
 	next := p.nextEpisode(state, u.Waker())
-	advance := a.drawVideoOverlay(u, p.player, state, p.title, next != nil, func() {
-		a.router.Replace(path.Home)
-	}, func() {
-		a.router.Back()
-	})
+	advance := page.drawVideoOverlay(u, p.player, state, p.title, next != nil, func() {
+		a.SwitchPage(path.Home)
+	}, a.back)
 	if a.router.Path() != p.path {
-		a.closePlayer()
 		return
 	}
 	if advance && next != nil {
-		a.openEpisodePlayer(next.show, next.season, &next.episode)
+		a.PlayEpisode(next.show, next.season, &next.episode)
 		return
 	}
 	state = p.player.State()

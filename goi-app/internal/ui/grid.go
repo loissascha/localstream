@@ -6,9 +6,9 @@ import (
 	"github.com/loissascha/goi"
 )
 
-const gridCellPadding = 10
+const GridCellPadding = 10
 
-func gridLabelStyle(windowHeight, fontSize, lineHeight float32, maxLines int) goi.LabelStyle {
+func GridLabelStyle(windowHeight, fontSize, lineHeight float32, maxLines int) goi.LabelStyle {
 	// Reduce labels by up to 2 dp at 540 dp, keeping desktop sizes at 900 dp.
 	reduction := max(0, min(2, (900-windowHeight)/180))
 	return goi.LabelStyle{
@@ -22,11 +22,11 @@ func gridLabelStyle(windowHeight, fontSize, lineHeight float32, maxLines int) go
 }
 
 func PosterTitleStyle(u *goi.UI) goi.LabelStyle {
-	return gridLabelStyle(u.Height, 15, 20, 2)
+	return GridLabelStyle(u.Height, 15, 20, 2)
 }
 
 func PosterDetailStyle(u *goi.UI, lines int) goi.LabelStyle {
-	style := gridLabelStyle(u.Height, 13, 18, lines)
+	style := GridLabelStyle(u.Height, 13, 18, lines)
 	style.Text = u.Theme.Muted
 	return style
 }
@@ -47,7 +47,7 @@ func gridMinCellWidth(width, height float32) float32 {
 	return max(150, min(250, height*0.275))
 }
 
-func drawGrid(u *goi.UI, gridId string, height float32, collection []goi.CollectionItem, selection *goi.Selection, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
+func DrawGrid(u *goi.UI, gridId string, height float32, collection []goi.CollectionItem, selection *goi.Selection, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
 	return drawCards(u, gridId, height, 0, collection, selection, layout)
 }
 
@@ -57,11 +57,11 @@ func DrawHomeRow(u *goi.UI, id, title string, items []goi.CollectionItem, select
 	}
 	u.Label(title)
 	width := gridMinCellWidth(u.Width, u.Height)
-	posterHeight := (width - 2*gridCellPadding) * 1.5
+	posterHeight := (width - 2*GridCellPadding) * 1.5
 	const progress, gap = 6, 3
 	name := PosterTitleStyle(u)
 	detail := PosterDetailStyle(u, captionLines-name.MaxLines)
-	height := posterHeight + 2*gridCellPadding + float32(name.MaxLines)*name.Height + float32(detail.MaxLines)*detail.Height + progress + 3*gap
+	height := posterHeight + 2*GridCellPadding + float32(name.MaxLines)*name.Height + float32(detail.MaxLines)*detail.Height + progress + 3*gap
 	return drawCards(u, id, height, width, items, selection, func(u *goi.UI, cell goi.CollectionCell) {
 		u.Theme.Gap = gap
 		layout(u, cell)
@@ -86,14 +86,14 @@ func drawCards(u *goi.UI, gridId string, height, rowCellWidth float32, collectio
 	options := goi.CollectionOptions{
 		ActivateOnSingleClick: true,
 		Style: goi.ListStyle{
-			Padding:         gridCellPadding,
+			Padding:         GridCellPadding,
 			FocusIndicator:  goi.FocusNone,
 			KeyboardFocus:   goi.FocusNone,
 			HoverBackground: goi.Solid(surface),
 		},
 		Layout: func(u *goi.UI, cell goi.CollectionCell) {
 			// GOI applies the cell padding horizontally only.
-			u.Space(gridCellPadding)
+			u.Space(GridCellPadding)
 			layout(u, cell)
 		},
 	}

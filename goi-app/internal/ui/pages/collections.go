@@ -1,4 +1,4 @@
-package app
+package pages
 
 import (
 	"cmp"
@@ -8,6 +8,8 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui"
+	"github.com/loissascha/localstream/goi-app/internal/ui/app"
 	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
@@ -85,21 +87,19 @@ func collectionPreview(c localstream.CollectionInfo) []string {
 	return urls
 }
 
-func (a *App) updateCollections() {
-	if a.goToServerSelectionIfNoActiveServer() {
-		return
-	}
-	if a.goToProfileSelectionIfNoAtiveProfile() {
-		return
-	}
+type Collections struct {
+	lifecycle
+	*app.AppContext
+	ID    string
+	state *collectionsState
 }
 
-func (a *App) drawCollections(u *goi.UI, id string) {
-	state, _ := a.router.State().(*collectionsState)
+func (a *Collections) Run(u *goi.UI) {
+	id, state := a.ID, a.state
 	if state == nil {
 		state = &collectionsState{ready: make(chan struct{})}
-		a.router.SetState(state)
-		client, waker := a.lclient, u.Waker()
+		a.state = state
+		client, waker := a.LClient, u.Waker()
 		go func() {
 			state.err = state.load(client, id)
 			close(state.ready)
@@ -115,7 +115,7 @@ func (a *App) drawCollections(u *goi.UI, id string) {
 	if state.err != nil {
 		u.Label(state.err.Error(), goi.LabelStyle{Text: u.Theme.Danger, Wrap: true})
 		if u.Button("retry_collections", "Retry") {
-			a.router.SetState(nil)
+			a.state = nil
 			u.RequestRedraw()
 		}
 		return
@@ -135,7 +135,7 @@ func (a *App) drawCollections(u *goi.UI, id string) {
 		title = "1 Collection"
 	}
 	u.Label(title, goi.LabelStyle{Align: goi.AlignCenter})
-	result := drawGrid(u, "collections_grid", u.AvailableHeight(), state.list.items, &state.list.selection, func(u *goi.UI, cell goi.CollectionCell) {
+	result := ui.DrawGrid(u, "collections_grid", u.AvailableHeight(), state.list.items, &state.list.selection, func(u *goi.UI, cell goi.CollectionCell) {
 		urls := state.previews[cell.Item.ID]
 		u.Theme.Gap = 0
 		switch len(urls) {
@@ -155,23 +155,14 @@ func (a *App) drawCollections(u *goi.UI, id string) {
 				u.Space(u.AvailableWidth() * 0.375)
 			}
 		}
-		u.Label(cell.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
+		u.Label(cell.Item.Label, ui.GridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 	})
 	if result.Activated != "" {
-		a.router.Push(path.Collections + "/" + result.Activated)
+		a.SwitchPage(path.WithID(path.Collections, result.Activated))
 	}
 }
 
-func (a *App) updateCollectionDetails() {
-	if a.goToServerSelectionIfNoActiveServer() {
-		return
-	}
-	if a.goToProfileSelectionIfNoAtiveProfile() {
-		return
-	}
-}
-
-func (a *App) drawCollectionDetails(u *goi.UI, state *collectionsState) {
+func (a *Collections) drawCollectionDetails(u *goi.UI, state *collectionsState) {
 	u.Label(state.name, goi.LabelStyle{FontSize: 24, Height: 32, Wrap: true})
 	if len(state.shows.items)+len(state.movies.items) == 0 {
 		u.Label("This collection is empty.")
@@ -179,30 +170,30 @@ func (a *App) drawCollectionDetails(u *goi.UI, state *collectionsState) {
 	}
 	if len(state.shows.items) > 0 {
 		u.Label("Shows")
-		result := drawGrid(u, "collection_shows", goi.AutoHeight, state.shows.items, &state.shows.selection, func(u *goi.UI, cell goi.CollectionCell) {
-			if show := a.lclient.Show(cell.Item.ID); show != nil {
+		result := ui.DrawGrid(u, "collection_shows", goi.AutoHeight, state.shows.items, &state.shows.selection, func(u *goi.UI, cell goi.CollectionCell) {
+			if show := a.LClient.Show(cell.Item.ID); show != nil {
 				a.DrawWebImage(u, show.MediumImageUrl, 2.0/3)
 			}
-			u.Label(cell.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
+			u.Label(cell.Item.Label, ui.GridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 		})
 		if result.Activated != "" {
-			a.OpenShowID(result.Activated)
+			a.SwitchPage(path.WithID(path.Shows, result.Activated))
 			return
 		}
 	}
 	if len(state.movies.items) > 0 {
 		u.Label("Movies")
-		result := drawGrid(u, "collection_movies", goi.AutoHeight, state.movies.items, &state.movies.selection, func(u *goi.UI, cell goi.CollectionCell) {
-			if movie := a.lclient.Movie(cell.Item.ID); movie != nil {
+		result := ui.DrawGrid(u, "collection_movies", goi.AutoHeight, state.movies.items, &state.movies.selection, func(u *goi.UI, cell goi.CollectionCell) {
+			if movie := a.LClient.Movie(cell.Item.ID); movie != nil {
 				a.DrawWebImage(u, movie.MediumImageUrl, 2.0/3)
 				if movie.Position > 0 {
 					u.Progress(float32(movie.Percentage) / 100)
 				}
 			}
-			u.Label(cell.Item.Label, gridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
+			u.Label(cell.Item.Label, ui.GridLabelStyle(u.Height, u.Theme.FontSize, 22, 2))
 		})
 		if result.Activated != "" {
-			a.OpenMovieID(result.Activated)
+			a.SwitchPage(path.WithID(path.Movies, result.Activated))
 		}
 	}
 }

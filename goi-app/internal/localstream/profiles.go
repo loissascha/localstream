@@ -10,28 +10,39 @@ type ProfileResponse struct {
 	Username string `json:"username"`
 }
 
-func (c *Localstream) Profiles() ([]ProfileResponse, bool) {
+func (c *Localstream) RetryProfiles() {
+	c.profileMux.Lock()
+	c.profilesErr = nil
+	c.profileMux.Unlock()
+}
+
+func (c *Localstream) Profiles() ([]ProfileResponse, bool, error) {
 	c.profileMux.Lock()
 	defer c.profileMux.Unlock()
+	if c.profilesErr != nil {
+		return nil, false, c.profilesErr
+	}
 	if c.profilesLoading {
-		return nil, true
+		return nil, true, nil
 	}
 	if c.cachedProfiles == nil {
 		c.profilesLoading = true
 		go func() {
 			pr, err := c.profiles()
 			c.profileMux.Lock()
-			defer c.profileMux.Unlock()
-			if err == nil {
-				c.cachedProfiles = pr
-			} else {
-				fmt.Println("error loading profiles:", err)
+			if err == nil && pr == nil {
+				pr = []ProfileResponse{}
 			}
+			c.cachedProfiles, c.profilesErr = pr, err
 			c.profilesLoading = false
+			c.profileMux.Unlock()
+			if c.OnLibraryChanged != nil {
+				c.OnLibraryChanged()
+			}
 		}()
-		return nil, true
+		return nil, true, nil
 	}
-	return c.cachedProfiles, false
+	return c.cachedProfiles, false, nil
 }
 
 func (c *Localstream) profiles() ([]ProfileResponse, error) {

@@ -1,6 +1,6 @@
 //go:build !sdl3
 
-package app
+package pages
 
 import (
 	"fmt"
@@ -14,6 +14,8 @@ import (
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/cache"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui"
+	"github.com/loissascha/localstream/goi-app/internal/ui/app"
 	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
@@ -35,15 +37,21 @@ func TestCollectionNavigation(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	a := &App{router: goi.NewRouter(path.Collections), lclient: localstream.NewLocalstream(server.URL), imageCache: cache.NewImageCache(0, goi.Waker{})}
+	router := goi.NewRouter(path.Collections)
+	ctx := &app.AppContext{App: collectionNav{router: router}, LClient: localstream.NewLocalstream(server.URL), ImageCache: cache.NewImageCache(0, goi.Waker{})}
 	window, draw := tvWindow(t, func(u *goi.UI) {
-		p, _ := a.router.Match(path.Collections + "/:id")
-		a.drawCollections(u, p["id"])
+		page, _ := router.State().(*Collections)
+		if page == nil {
+			p, _ := router.Match(path.Collections + "/:id")
+			page = &Collections{AppContext: ctx, ID: p["id"]}
+			router.SetState(page)
+		}
+		page.Run(u)
 	})
 	load := func() *collectionsState {
 		t.Helper()
 		draw()
-		state := a.router.State().(*collectionsState)
+		state := router.State().(*Collections).state
 		select {
 		case <-state.ready:
 		case <-time.After(3 * time.Second):
@@ -66,19 +74,19 @@ func TestCollectionNavigation(t *testing.T) {
 	}
 	press(goi.KeyTab)
 	press(goi.KeyEnter)
-	if a.router.Path() != "/collections/a" {
-		t.Fatalf("expected alphabetically first collection, got %s", a.router.Path())
+	if router.Path() != "/collections/a" {
+		t.Fatalf("expected alphabetically first collection, got %s", router.Path())
 	}
 	details := load()
 	press(goi.KeyTab)
 	press(goi.KeyEnter)
-	if a.router.Path() != "/shows/s1" || !a.router.Back() || a.router.State() != details {
+	if router.Path() != "/shows/s1" || !router.Back() || router.State().(*Collections).state != details {
 		t.Fatal("expected earliest show and return to the same collection")
 	}
 	draw()
 	press(goi.KeyTab)
 	press(goi.KeyEnter)
-	if a.router.Path() != "/movies/m1" || !a.router.Back() || !a.router.Back() || a.router.State() != list {
+	if router.Path() != "/movies/m1" || !router.Back() || !router.Back() || router.State().(*Collections).state != list {
 		t.Fatal("expected earliest movie and return through details to the list")
 	}
 	draw()
@@ -86,3 +94,10 @@ func TestCollectionNavigation(t *testing.T) {
 		t.Fatalf("expected one request per page, got %d", requests.Load())
 	}
 }
+
+type collectionNav struct {
+	ui.App
+	router *goi.Router
+}
+
+func (n collectionNav) SwitchPage(target string) error { n.router.Push(target); return nil }

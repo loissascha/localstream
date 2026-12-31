@@ -17,6 +17,7 @@ func main() {
 	nav := goi.NewRouter(path.Home)
 	theme := app.Theme()
 	app := app.NewApp(config, nav)
+	defer app.Close()
 
 	a := goi.NewApp(goi.AppOptions{
 		ID:                    "localstream.io",

@@ -15,6 +15,7 @@ type Localstream struct {
 
 	profileMux      sync.Mutex
 	profilesLoading bool
+	profilesErr     error
 	cachedProfiles  []ProfileResponse
 
 	showsLastSynced   time.Time

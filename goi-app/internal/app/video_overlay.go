@@ -16,13 +16,9 @@ type videoOverlayState struct {
 	focusPlay bool
 }
 
-func (a *App) drawVideoOverlay(u *goi.UI, player *video.Player, s video.State, topTitle string, showNext bool, homeAction func(), backAction func()) bool {
+func (page *playerPage) drawVideoOverlay(u *goi.UI, player *video.Player, s video.State, topTitle string, showNext bool, homeAction func(), backAction func()) bool {
 	advance := false
-	overlay, _ := a.router.State().(*videoOverlayState)
-	if overlay == nil {
-		overlay = &videoOverlayState{volume: 1, focusPlay: true}
-		a.router.SetState(overlay)
-	}
+	overlay := &page.overlay
 
 	video.Overlay(u, player, func(u *goi.UI) {
 		window := u.Window()

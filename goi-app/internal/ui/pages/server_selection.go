@@ -1,4 +1,4 @@
-package app
+package pages
 
 import (
 	"context"
@@ -8,57 +8,51 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/localstream"
+	"github.com/loissascha/localstream/goi-app/internal/ui/app"
 	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
-type serverSelection struct {
+type ServerSelection struct {
+	lifecycle
+	*app.AppContext
 	addingNewServer           bool
 	addingNewServerProcessing bool
 	addingNewServerAddress    string
 	addingNewServerError      string
 }
 
-func (a *App) updateServerSelection() {
-	// if server active but on server selection screen -> go to path selection
-	activeServer := a.config.ActiveServer()
-	if activeServer != nil {
-		a.router.Push(path.ProfileSelection)
-		return
+func (a *ServerSelection) Run(ui *goi.UI) {
+	if len(a.Config.Servers()) == 0 {
+		ui.Label("No Servers configured")
+	} else {
+		ui.GroupBox("Select Server", func(ui *goi.UI) {
+			for _, server := range a.Config.Servers() {
+				if ui.Button(fmt.Sprintf("server_sel_%s", server.ID), fmt.Sprintf("%s", server.Address)) {
+					ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+					err := a.Config.SetActiveServer(ctx, server.ID)
+					cancel()
+					if err != nil {
+						fmt.Println("err:", err)
+					} else {
+						a.SwitchPage(path.ProfileSelection)
+					}
+				}
+			}
+		})
+	}
+
+	if a.addingNewServer {
+		ui.GroupBox("Add New Server", func(u *goi.UI) {
+			a.drawAddServer(u)
+		})
+	} else {
+		if ui.Button("add_server_button", "+ Add New Button") {
+			a.addingNewServer = true
+		}
 	}
 }
 
-func (a *App) drawServerSelection(ui *goi.UI) {
-
-	ui.Center(400, func(ui *goi.UI) {
-		if len(a.config.Servers()) == 0 {
-			ui.Label("No Servers configured")
-		} else {
-			ui.GroupBox("Select Server", func(ui *goi.UI) {
-				for _, server := range a.config.Servers() {
-					if ui.Button(fmt.Sprintf("server_sel_%s", server.ID), fmt.Sprintf("%s", server.Address)) {
-						ctx, _ := context.WithTimeout(context.Background(), 5*time.Second)
-						err := a.config.SetActiveServer(ctx, server.ID)
-						if err != nil {
-							fmt.Println("err:", err)
-						}
-					}
-				}
-			})
-		}
-
-		if a.addingNewServer {
-			ui.GroupBox("Add New Server", func(u *goi.UI) {
-				a.drawAddServer(u)
-			})
-		} else {
-			if ui.Button("add_server_button", "+ Add New Button") {
-				a.addingNewServer = true
-			}
-		}
-	})
-}
-
-func (a *App) drawAddServer(u *goi.UI) {
+func (a *ServerSelection) drawAddServer(u *goi.UI) {
 	u.TextField("new_server_address", "http://ip:port/", &a.addingNewServerAddress)
 
 	cols := u.Columns(2)
@@ -83,7 +77,7 @@ func (a *App) drawAddServer(u *goi.UI) {
 	}
 }
 
-func (a *App) addServerButtonPressed() {
+func (a *ServerSelection) addServerButtonPressed() {
 	a.addingNewServerProcessing = true
 	defer func() {
 		a.addingNewServerProcessing = false
@@ -104,12 +98,14 @@ func (a *App) addServerButtonPressed() {
 	}
 	a.addingNewServerError = ""
 
-	ctx, _ := context.WithTimeout(context.Background(), 5*time.Second)
-	err = a.config.AddServer(ctx, a.addingNewServerAddress)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	err = a.Config.AddServer(ctx, a.addingNewServerAddress)
 	if err != nil {
 		a.addingNewServerError = err.Error()
 		return
 	}
+	a.SwitchPage(path.ProfileSelection)
 }
 
 func validateNewServerAddress(a string) error {
