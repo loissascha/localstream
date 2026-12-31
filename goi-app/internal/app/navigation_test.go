@@ -204,7 +204,7 @@ func TestHomeHighlightFollowsFocus(t *testing.T) {
 }
 
 func TestNextEpisodeOverlay(t *testing.T) {
-	a := &playerPage{}
+	a := &playerPage{app: NewApp(nil, goi.NewRouter("/shows/watch/test"))}
 	a.OnEnter()
 	player := &video.Player{}
 	state := video.State{Ready: true, Playing: true}
@@ -231,7 +231,7 @@ func TestNextEpisodeOverlay(t *testing.T) {
 }
 
 func TestPlayerTheme(t *testing.T) {
-	a := &playerPage{}
+	a := &playerPage{app: NewApp(nil, goi.NewRouter("/shows/watch/test"))}
 	a.OnEnter()
 	player := &video.Player{}
 	var play, volume, mute goi.Rect
@@ -267,7 +267,7 @@ func TestPlayerTheme(t *testing.T) {
 }
 
 func TestPlayerInitialFocus(t *testing.T) {
-	a := &playerPage{}
+	a := &playerPage{app: NewApp(nil, goi.NewRouter("/shows/watch/test"))}
 	a.OnEnter()
 	// A zero player lets the controls render without starting a decoder.
 	player := &video.Player{}

@@ -5,7 +5,6 @@ import (
 
 	"github.com/loissascha/goi"
 	"github.com/loissascha/localstream/goi-app/internal/ui/pages"
-	"github.com/loissascha/localstream/goi-app/internal/ui/pages/home"
 	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
@@ -35,7 +34,8 @@ type route struct {
 type visit struct {
 	page Route
 	*route
-	session uint64
+	session      uint64
+	mobileScroll float32
 }
 
 func (a *App) registerRoutes() []route {
@@ -45,7 +45,7 @@ func (a *App) registerRoutes() []route {
 		{path.ServerSelection, public, setup, func(string) Route { return &pages.ServerSelection{AppContext: ctx} }},
 		{path.ProfileSelection, requiresServer, setup, func(string) Route { return &pages.ProfileSelection{AppContext: ctx} }},
 		{path.ProfileCreation, requiresServer, setup, func(string) Route { return &pages.ProfileCreation{AppContext: ctx} }},
-		{path.Home, requiresLogin, mainLayout, func(string) Route { return home.NewHomePage(ctx) }},
+		{path.Home, requiresLogin, mainLayout, func(string) Route { return &pages.Home{AppContext: ctx} }},
 		{path.Movies, requiresLogin, mainLayout, func(string) Route { return &pages.Movies{AppContext: ctx} }},
 		{path.Shows, requiresLogin, mainLayout, func(string) Route { return &pages.Shows{AppContext: ctx} }},
 		{path.Collections, requiresLogin, mainLayout, func(string) Route { return &pages.Collections{AppContext: ctx} }},

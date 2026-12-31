@@ -90,8 +90,8 @@ func (page *playerPage) drawVideoOverlay(u *goi.UI, player *video.Player, s vide
 			Padding:    padding,
 		}, func(u *goi.UI) {
 			controls := u.Split(goi.Dynamic(), goi.Dynamic(), goi.Flex(1))
-			homeIcon := icons.Lucide().Lookup(icons.Home, 64)
-			backIcon := icons.Lucide().Lookup(icons.Back, 64)
+			homeIcon := page.app.apx.Icon(u, icons.Home, 64)
+			backIcon := page.app.apx.Icon(u, icons.Back, 64)
 			navButton := u.GhostButton()
 			navButton.FontSize = 64
 			if controls[0].IconButton("homeButton", homeIcon, "", navButton) {

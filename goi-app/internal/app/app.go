@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"github.com/loissascha/goi"
+	"github.com/loissascha/goi/icons"
 	"github.com/loissascha/localstream/goi-app/internal/cache"
 	"github.com/loissascha/localstream/goi-app/internal/config"
 	uiapp "github.com/loissascha/localstream/goi-app/internal/ui/app"
@@ -12,22 +13,24 @@ import (
 )
 
 type App struct {
-	apx      *uiapp.AppContext
-	router   *goi.Router
-	routes   []route
-	active   *visit
-	session  session
-	playback *playback
+	apx          *uiapp.AppContext
+	router       *goi.Router
+	routes       []route
+	active       *visit
+	session      session
+	playback     *playback
+	settingsOpen bool
 }
 
 func NewApp(c *config.Config, router *goi.Router) *App {
 	a := &App{router: router}
-	a.apx = &uiapp.AppContext{Config: c, App: a}
+	a.apx = &uiapp.AppContext{Config: c, App: a, Icons: icons.Lucide()}
 	a.routes = a.registerRoutes()
 	return a
 }
 
 func (a *App) leave() {
+	a.settingsOpen = false
 	if a.active != nil {
 		a.active.page.OnLeave()
 		a.active = nil

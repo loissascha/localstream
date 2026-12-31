@@ -1,4 +1,4 @@
-package home
+package pages
 
 import (
 	"fmt"
@@ -10,11 +10,6 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/ui/app"
 	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
-
-type collectionGrid struct {
-	items     []goi.CollectionItem
-	selection goi.Selection
-}
 
 type homeData struct {
 	continueShowsResult     []localstream.EpisodeWatchstateResponse
@@ -31,7 +26,7 @@ type homeData struct {
 	homeScrollOffset float32
 }
 
-type HomePage struct {
+type Home struct {
 	*app.AppContext
 	data    *homeData
 	pending <-chan homeResult
@@ -43,9 +38,7 @@ type homeResult struct {
 	err  error
 }
 
-func NewHomePage(ctx *app.AppContext) *HomePage { return &HomePage{AppContext: ctx} }
-
-func load(client *localstream.Localstream) (*homeData, error) {
+func loadHome(client *localstream.Localstream) (*homeData, error) {
 	shows, err := client.LatestShowWatchstates()
 	if err != nil {
 		return nil, err
@@ -64,25 +57,25 @@ func load(client *localstream.Localstream) (*homeData, error) {
 	return data, nil
 }
 
-func (p *HomePage) OnEnter() {
+func (p *Home) OnEnter() {
 	p.err = nil
 	result := make(chan homeResult, 1)
 	p.pending = result
 	client, waker := p.LClient, p.Waker
 	go func() {
-		data, err := load(client)
+		data, err := loadHome(client)
 		result <- homeResult{data, err}
 		waker.RequestRedraw()
 	}()
 }
 
-func (p *HomePage) OnLeave() {
+func (p *Home) OnLeave() {
 	// A late response belongs only to the visit that started the request.
 	p.pending = nil
 	p.data = nil
 }
 
-func (p *HomePage) Run(u *goi.UI) {
+func (p *Home) Run(u *goi.UI) {
 	if p.pending != nil {
 		select {
 		case result := <-p.pending:

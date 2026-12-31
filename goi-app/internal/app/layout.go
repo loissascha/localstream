@@ -10,6 +10,25 @@ const (
 	fullscreen
 )
 
+type menuMode int
+
+const (
+	phone menuMode = iota
+	compact
+	wide
+)
+
+func menuForWidth(width float32) menuMode {
+	switch {
+	case width < 600:
+		return phone
+	case width < 1000:
+		return compact
+	default:
+		return wide
+	}
+}
+
 func (a *App) drawLayout(u *goi.UI, kind layout, content func(*goi.UI)) {
 	u.Theme.Padding = 16
 	switch kind {
@@ -20,9 +39,20 @@ func (a *App) drawLayout(u *goi.UI, kind layout, content func(*goi.UI)) {
 			})
 		})
 	case mainLayout:
+		mode := menuForWidth(u.AvailableWidth())
+		if mode == phone {
+			u.Theme.Padding = 8
+		}
 		Padding(u, u.Theme.Padding, func(u *goi.UI) {
-			a.drawTopMenu(u)
-			if a.router.State() == a.active {
+			a.drawHeader(u, mode)
+			if mode == phone {
+				rows := u.SplitVertical(goi.Flex(1), goi.Fixed(bottomBarHeight))
+				a.drawNavigation(rows[1], mode)
+				if a.router.State() == a.active {
+					// Keep long detail pages scrollable between the two fixed bars.
+					rows[0].ScrollArea("mobile-content", rows[0].AvailableHeight(), &a.active.mobileScroll, content)
+				}
+			} else if a.router.State() == a.active {
 				content(u)
 			}
 		})
