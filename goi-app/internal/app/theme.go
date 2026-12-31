@@ -9,7 +9,7 @@ func Theme() goi.Theme {
 	}
 	t := goi.Dark()
 	t.Padding = 0
-	t.Background = gray(29)
+	t.Background = gray(23)
 	t.Surface = gray(43)
 	t.Panel = t.Surface
 	t.Raised = gray(50)
