@@ -18,12 +18,43 @@ type poster struct {
 }
 
 type posterGrid struct {
-	revision  uint64
-	items     []goi.CollectionItem
-	order     []int // Display position to source index, preserving Home's order.
-	index     map[string]int
-	selection goi.Selection
-	nearby    []string
+	revision       uint64
+	items          []goi.CollectionItem
+	order          []int // Display position to source index, preserving Home's order.
+	index          map[string]int
+	selection      goi.Selection
+	nearby         []string
+	firstByLetter  [26]string
+	alphabetScroll float32
+	jumpLetter     byte
+}
+
+func drawLibrary(a *app.AppContext, u *goi.UI, id string, grid *posterGrid, count int, revision uint64, at func(int) poster) string {
+	split := u.Split(goi.Flex(1), goi.Fixed(40))
+	activated := drawPosterGrid(a, split[0], id, grid, count, revision, at)
+	grid.drawAlphabet(split[1], id)
+	return activated
+}
+
+func (grid *posterGrid) drawAlphabet(u *goi.UI, gridID string) {
+	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	u.ScrollArea("alphabet_scroll", u.AvailableHeight(), &grid.alphabetScroll, func(u *goi.UI) {
+		u.Theme.Height = 15
+		u.Theme.Gap = 4
+		contentHeight := float32(len(alphabet))*(u.Theme.Height+u.Theme.Gap) - u.Theme.Gap
+		u.Space(max(0, (u.AvailableHeight()-contentHeight)/2))
+		style := u.GhostButton()
+		for i := range grid.firstByLetter {
+			letter := alphabet[i : i+1]
+			if grid.firstByLetter[i] == "" {
+				u.Disabled(true, func(u *goi.UI) { u.Button(letter, letter, style) })
+			} else if u.Button(letter, letter, style) {
+				grid.jumpLetter = alphabet[i]
+				u.Focus(gridID)
+				u.RequestRedraw()
+			}
+		}
+	}, goi.ScrollbarStyle{Hidden: true})
 }
 
 // drawPosterGrid uses the same item source for visible cards and their neighbors.
@@ -33,6 +64,7 @@ func drawPosterGrid(a *app.AppContext, u *goi.UI, id string, grid *posterGrid, c
 		grid.items = make([]goi.CollectionItem, count)
 		grid.order = make([]int, count)
 		grid.index = make(map[string]int, count)
+		grid.firstByLetter = [26]string{}
 		titles := make([]string, count)
 		for i := range count {
 			grid.order[i] = i
@@ -45,6 +77,13 @@ func drawPosterGrid(a *app.AppContext, u *goi.UI, id string, grid *posterGrid, c
 			p := at(source)
 			grid.items[i] = goi.CollectionItem{ID: p.id, Label: p.title}
 			grid.index[p.id] = i
+			// Reuse the sort keys and record only the first poster per letter.
+			if title := titles[source]; len(title) > 0 && title[0] >= 'a' && title[0] <= 'z' {
+				letter := title[0] - 'a'
+				if grid.firstByLetter[letter] == "" {
+					grid.firstByLetter[letter] = p.id
+				}
+			}
 		}
 		grid.revision = revision
 	}
@@ -52,7 +91,16 @@ func drawPosterGrid(a *app.AppContext, u *goi.UI, id string, grid *posterGrid, c
 	width := u.AvailableWidth()
 	var posterSize image.Point
 	first, end, columns := count, 0, 0
-	result := ui.DrawGrid(u, id, u.AvailableHeight(), grid.items, &grid.selection, func(u *goi.UI, cell goi.CollectionCell) {
+	// Resolve against the latest index in case the catalog changed after the click.
+	var reveal string
+	if grid.jumpLetter != 0 {
+		reveal = grid.firstByLetter[grid.jumpLetter-'A']
+		grid.jumpLetter = 0
+		if reveal != "" {
+			grid.selection.Set(reveal)
+		}
+	}
+	result := ui.DrawGridWithReveal(u, id, u.AvailableHeight(), grid.items, &grid.selection, reveal, func(u *goi.UI, cell goi.CollectionCell) {
 		i := grid.index[cell.Item.ID]
 		if columns == 0 {
 			posterSize = app.WebImageSize(u.AvailableWidth(), u.Scale(), 2.0/3)

@@ -48,7 +48,12 @@ func gridMinCellWidth(width, height float32) float32 {
 }
 
 func DrawGrid(u *goi.UI, gridId string, height float32, collection []goi.CollectionItem, selection *goi.Selection, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
-	return drawCards(u, gridId, height, 0, collection, selection, layout)
+	return DrawGridWithReveal(u, gridId, height, collection, selection, "", layout)
+}
+
+// DrawGridWithReveal scrolls to revealID. Supply the ID only on the jump frame.
+func DrawGridWithReveal(u *goi.UI, gridId string, height float32, collection []goi.CollectionItem, selection *goi.Selection, revealID string, layout func(u *goi.UI, cc goi.CollectionCell)) goi.CollectionResult {
+	return drawCards(u, gridId, height, 0, collection, selection, revealID, layout)
 }
 
 func DrawHomeRow(u *goi.UI, id, title string, items []goi.CollectionItem, selection *goi.Selection, captionLines int, layout func(*goi.UI, goi.CollectionCell)) goi.CollectionResult {
@@ -62,13 +67,13 @@ func DrawHomeRow(u *goi.UI, id, title string, items []goi.CollectionItem, select
 	name := PosterTitleStyle(u)
 	detail := PosterDetailStyle(u, captionLines-name.MaxLines)
 	height := posterHeight + 2*GridCellPadding + float32(name.MaxLines)*name.Height + float32(detail.MaxLines)*detail.Height + progress + 3*gap
-	return drawCards(u, id, height, width, items, selection, func(u *goi.UI, cell goi.CollectionCell) {
+	return drawCards(u, id, height, width, items, selection, "", func(u *goi.UI, cell goi.CollectionCell) {
 		u.Theme.Gap = gap
 		layout(u, cell)
 	})
 }
 
-func drawCards(u *goi.UI, gridId string, height, rowCellWidth float32, collection []goi.CollectionItem, selection *goi.Selection, layout func(*goi.UI, goi.CollectionCell)) goi.CollectionResult {
+func drawCards(u *goi.UI, gridId string, height, rowCellWidth float32, collection []goi.CollectionItem, selection *goi.Selection, revealID string, layout func(*goi.UI, goi.CollectionCell)) goi.CollectionResult {
 	// Keep the cursor for re-entry, but only paint selection in the active grid.
 	focused := u.Focused(gridId)
 	visible := *selection
@@ -84,6 +89,7 @@ func drawCards(u *goi.UI, gridId string, height, rowCellWidth float32, collectio
 	surface := u.Theme.Surface
 	u.Theme.Surface = u.Theme.Background
 	options := goi.CollectionOptions{
+		Reveal:                revealID,
 		ActivateOnSingleClick: true,
 		Style: goi.ListStyle{
 			Padding:         GridCellPadding,

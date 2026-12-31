@@ -73,3 +73,77 @@ func TestPosterGridPrefetch(t *testing.T) {
 		t.Fatalf("expected only the row above the last two rows, got %v", grid.nearby)
 	}
 }
+
+func TestAlphabetJump(t *testing.T) {
+	a := &app.AppContext{ImageCache: cache.NewImageCache(0, goi.Waker{})}
+	grid := &posterGrid{}
+	source := []poster{
+		{id: "z", title: "Zulu"}, {id: "m2", title: "Mars"},
+		{id: "m1", title: "magic"}, {id: "empty"}, {id: "number", title: "123"},
+	}
+	for i := 999; i >= 0; i-- {
+		source = append(source, poster{id: strconv.Itoa(i), title: fmt.Sprintf("Alpha %03d", i)})
+	}
+	revision := uint64(1)
+	var focused, disabled bool
+	var reads int
+	var readFirst, readLast bool
+	var activated string
+	window, draw := tvWindow(t, func(u *goi.UI) {
+		reads = 0
+		readFirst, readLast = false, false
+		activated = drawLibrary(a, u, "movies_grid", grid, len(source), revision, func(i int) poster {
+			reads++
+			readFirst = readFirst || source[i].id == "0"
+			readLast = readLast || source[i].id == "m1"
+			return source[i]
+		})
+		focused = u.Focused("movies_grid")
+		disabled = u.State("B").Disabled
+	})
+	draw()
+	draw()
+	if !disabled || grid.firstByLetter['M'-'A'] != "m1" {
+		t.Fatal("expected B disabled and lowercase magic before Mars")
+	}
+	jump := func(letter, want string) {
+		t.Helper()
+		if err := window.Click(letter); err != nil {
+			t.Fatal(err)
+		}
+		for range 3 {
+			draw()
+			if reads >= len(source) {
+				t.Fatalf("read %d posters for an unchanged catalog", reads)
+			}
+			if activated != "" {
+				t.Fatal("jump opened a poster")
+			}
+		}
+		if !focused || grid.selection.Cursor != want || grid.jumpLetter != 0 {
+			t.Fatalf("jump to %s: focus=%v cursor=%q", letter, focused, grid.selection.Cursor)
+		}
+		if readFirst != (letter == "A") || readLast != (letter != "A") {
+			t.Fatalf("grid did not scroll to %s: read first=%v last=%v", letter, readFirst, readLast)
+		}
+	}
+	jump("M", "m1")
+	window.Press(goi.KeyRight, 0)
+	draw()
+	if grid.selection.Cursor != "m2" {
+		t.Fatalf("keyboard did not advance from magic to Mars: %q", grid.selection.Cursor)
+	}
+	jump("A", "0")
+	window.Press(goi.KeyEnter, 0)
+	draw()
+	if activated != "0" {
+		t.Fatalf("expected first A poster to activate, got %q", activated)
+	}
+	source[1].title, source[2].title = "Beta", "Bravo"
+	revision++
+	draw()
+	if disabled || grid.firstByLetter['M'-'A'] != "" {
+		t.Fatal("letter index did not refresh on a same-size catalog change")
+	}
+	jump("B", "m2")
+}
