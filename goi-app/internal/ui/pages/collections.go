@@ -22,11 +22,12 @@ type collectionsState struct {
 	ready chan struct{}
 	err   error
 
-	list     collectionGrid
-	previews map[string][]string
-	name     string
-	shows    collectionGrid
-	movies   collectionGrid
+	list          collectionGrid
+	previews      map[string][]string
+	name          string
+	shows         collectionGrid
+	movies        collectionGrid
+	detailsScroll float32
 }
 
 func (s *collectionsState) load(client *localstream.Localstream, id string) error {
@@ -121,7 +122,9 @@ func (a *Collections) Run(u *goi.UI) {
 		return
 	}
 	if id != "" {
-		a.drawCollectionDetails(u, state)
+		u.ScrollArea("collection-details-scroll", u.AvailableHeight(), &state.detailsScroll, func(u *goi.UI) {
+			a.drawCollectionDetails(u, state)
+		})
 		return
 	}
 

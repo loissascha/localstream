@@ -19,6 +19,36 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
+func TestCollectionDetailsScrollBelowMenu(t *testing.T) {
+	state := &collectionsState{ready: make(chan struct{}), name: "Test collection"}
+	for i := range 120 {
+		item := goi.CollectionItem{ID: fmt.Sprint(i), Label: fmt.Sprintf("Title %d", i)}
+		state.shows.items = append(state.shows.items, item)
+		state.movies.items = append(state.movies.items, item)
+	}
+	close(state.ready)
+	page := &Collections{
+		AppContext: &app.AppContext{LClient: localstream.NewLocalstream("")},
+		ID:         "test", state: state,
+	}
+	var menu goi.Rect
+	window, draw := tvWindow(t, func(u *goi.UI) {
+		u.Button("menu", "Collections")
+		menu = u.State("menu").Visible
+		page.Run(u)
+	})
+	draw()
+	draw()
+	initial := menu
+	window.Move(480, 300)
+	window.Scroll(0, 240)
+	draw()
+	draw()
+	if state.detailsScroll <= 0 || menu != initial || menu.H == 0 {
+		t.Fatalf("scroll offset %v, menu moved from %v to %v", state.detailsScroll, initial, menu)
+	}
+}
+
 func TestCollectionNavigation(t *testing.T) {
 	var requests atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
