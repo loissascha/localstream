@@ -81,10 +81,12 @@ func (p *HomePage) state() (*homeData, error) {
 
 func (p *HomePage) OnEnter() {
 	fmt.Println("Home Page Entered")
+	p.data = nil
 }
 
 func (p *HomePage) OnLeave() {
 	fmt.Println("Home Page Leave")
+	p.data = nil
 }
 
 func (p *HomePage) Run(u *goi.UI) {
