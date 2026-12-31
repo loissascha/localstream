@@ -11,6 +11,67 @@ import (
 	"github.com/loissascha/localstream/goi-app/internal/ui/path"
 )
 
+func TestMenuFocusAcrossVisits(t *testing.T) {
+	router := goi.NewRouter(path.Home)
+	a := NewApp(nil, router)
+	var focused string
+	window, err := goi.NewHeadless(goi.HeadlessOptions{
+		Width: 960, Height: 540, Router: router,
+	}, func(u *goi.UI) {
+		a.drawNavigation(u, compact)
+		u.Button("content", "Content")
+		focused = ""
+		for _, id := range []string{"nav-Home", "nav-Shows", "nav-Movies", "nav-Collections", "content"} {
+			if u.Focused(id) {
+				focused = id
+			}
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer window.Close()
+	draw := func() {
+		t.Helper()
+		if _, err := window.Draw(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	press := func(key rune) {
+		t.Helper()
+		window.Press(key, 0)
+		draw()
+		draw()
+	}
+	draw()
+	press(goi.KeyTab)
+	press(goi.KeyTab)
+	press(goi.KeyEnter)
+	if router.Path() != path.Shows || focused != "nav-Shows" {
+		t.Fatalf("opening Shows: path %q, focus %q", router.Path(), focused)
+	}
+	press(goi.KeyTab)
+	if focused != "nav-Movies" {
+		t.Fatalf("expected focus to move to Movies, got %q", focused)
+	}
+	press(goi.KeyEnter)
+	if router.Path() != path.Movies || focused != "nav-Movies" {
+		t.Fatalf("opening Movies: path %q, focus %q", router.Path(), focused)
+	}
+	press(goi.KeyTab)
+	press(goi.KeyTab)
+	if focused != "content" {
+		t.Fatalf("menu stole focus from content: %q", focused)
+	}
+	if !router.Back() {
+		t.Fatal("expected Shows in history")
+	}
+	draw()
+	if router.Path() != path.Shows || focused != "nav-Movies" {
+		t.Fatalf("Back should restore the last focused button on Shows, got %q", focused)
+	}
+}
+
 func TestResponsiveNavigation(t *testing.T) {
 	for _, size := range []struct {
 		width, height int

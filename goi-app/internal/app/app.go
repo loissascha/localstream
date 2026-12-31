@@ -13,13 +13,14 @@ import (
 )
 
 type App struct {
-	apx          *uiapp.AppContext
-	router       *goi.Router
-	routes       []route
-	active       *visit
-	session      session
-	playback     *playback
-	settingsOpen bool
+	apx              *uiapp.AppContext
+	router           *goi.Router
+	routes           []route
+	active           *visit
+	session          session
+	playback         *playback
+	settingsOpen     bool
+	pendingMenuFocus string
 }
 
 func NewApp(c *config.Config, router *goi.Router) *App {
@@ -86,6 +87,9 @@ func (a *App) Run(u *goi.UI) {
 		a.apx.ImageCache = cache.NewImageCache(3, u.Waker())
 	}
 	a.update(u.Waker())
+	if a.active == nil || a.active.layout != mainLayout {
+		a.pendingMenuFocus = ""
+	}
 	if a.active == nil {
 		a.drawLayout(u, setup, func(u *goi.UI) {
 			if a.session.err == nil {

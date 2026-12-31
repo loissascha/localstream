@@ -74,6 +74,10 @@ func (a *App) drawSettings(u *goi.UI) {
 
 func (a *App) drawNavigation(u *goi.UI, mode menuMode) {
 	current := a.router.Path()
+	// GOI restores each visit's focus at frame start. Only carry focus across
+	// a menu activation, leaving subsequent input and history navigation alone.
+	restoreFocus := a.pendingMenuFocus == current
+	a.pendingMenuFocus = ""
 	if mode != wide {
 		u.Theme.Gap = 4
 	}
@@ -114,8 +118,11 @@ func (a *App) drawNavigation(u *goi.UI, mode menuMode) {
 			}
 			pressed = cols[i].Button(id, d.label, style)
 		}
-		if pressed {
-			a.SwitchPage(d.target)
+		if selected && restoreFocus {
+			u.Focus(id)
+		}
+		if pressed && !selected && a.SwitchPage(d.target) == nil {
+			a.pendingMenuFocus = d.target
 		}
 	}
 }
